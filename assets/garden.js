@@ -141,7 +141,16 @@
   }
 
   function shrub(c) {
-    var S0 = L.shrub, x0 = S0.x, i, lv = [];
+    var S0 = L.shrub, x0 = S0.x, i, lv = [], A = window.SceneArt;
+    if (A && A.has('hibiscus')) {
+      var D = A.hibiscus, hh = S0.h * 1.05, k = hh / D.h;
+      A.draw(c, 'hibiscus', { x: x0 + S0.w * .2, y: H + 2, h: hh, style: A.style, dpr: DPR });
+      L.flowers = [[.3, .2], [.65, .38], [.45, .55]].slice(0, W < 700 ? 2 : 3).map(function (q) {
+        var fx = x0 + S0.w * .2 + (D.x0 + D.w * q[0]) * k, fy = H + (D.y0 + D.h * q[1]) * k; return { x: fx, y: fy, tip: [fx, fy], r: u * .26 };
+      });
+      L.shrubTop = [x0 + S0.w * .2, H + D.y0 * k];
+      return;
+    }
     c.strokeStyle = 'rgb(82,66,46)'; c.lineWidth = 3;
     for (i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x0 + (i - 2) * 4, H + 4); c.quadraticCurveTo(x0 + (i - 2) * u * .2, H - S0.h * .3, x0 + (i - 2) * u * .35, H - S0.h * (.55 + rnd() * .3)); c.stroke(); }
     for (i = 0; i < 70; i++) { var a = -PI / 2 + (rnd() - .5) * 2.6, d = Math.sqrt(rnd()); lv.push([x0 + Math.cos(a) * S0.w * .55 * d, H - S0.h * .45 + Math.sin(a) * S0.h * .55 * d, a + (rnd() - .5) * .9]); }
@@ -496,6 +505,13 @@
   if (pb && !pond.playing()) { pb.setAttribute('aria-pressed', 'true'); pb.querySelector('span').textContent = 'Play'; }
   var dl = $('log');
   if ($('log-open')) $('log-open').addEventListener('click', function () { render(); dl.showModal(); });
+  document.querySelectorAll('input[name="look"]').forEach(function (r) {
+    r.checked = r.value === window.SceneArt.style;
+    r.addEventListener('change', function () {
+      window.SceneArt.style = r.value; try { localStorage.setItem('scenes:style', r.value); } catch (e) {}
+      layout(); render();
+    });
+  });
   if ($('log-close')) $('log-close').addEventListener('click', function () { dl.close(); });
   window.wallpaperPropertyListener = {
     applyGeneralProperties: function (p) { if (p.fps) pond.fps = Math.max(10, Math.min(60, p.fps)); },

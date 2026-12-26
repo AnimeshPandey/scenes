@@ -146,7 +146,26 @@
     });
   }
 
+  var HF = { parakeet: 1.7, sunbird: 1.25 };
+  function art(cx, b, now) {
+    var A = g.SceneArt, D = A[b.sp], p = b.pose || {}, f = b.f || 1, fly = p.fly || 0;
+    var h = b.s * SP[b.sp].size * (HF[b.sp] || 1.15) * (1 + (p.fluff || 0) * .06);
+    if (!fly && !p.grip && !p.noShadow) {
+      var sg = cx.createRadialGradient(0, 0, 0, 0, 0, h * .22); sg.addColorStop(0, 'rgba(20,24,18,.3)'); sg.addColorStop(1, 'rgba(20,24,18,0)');
+      cx.save(); cx.translate(b.x, b.y); cx.scale(1, .2); cx.fillStyle = sg; cx.beginPath(); cx.arc(0, 0, h * .22, 0, TAU); cx.fill(); cx.restore();
+    }
+    cx.save(); cx.translate(b.x + (p.hover ? Math.sin(now / 40) * h * .02 : 0), b.y);
+    cx.rotate(f * ((p.peck || 0) * .5 - (p.preen || 0) * .25 - (p.sing || 0) * .12 + fly * .2));
+    if (fly) { var w = Math.abs(Math.sin(p.flap || 0)); cx.scale(1 + w * .06, 1 - w * .14); }
+    else cx.scale(1, 1 + Math.sin(now / 650 + b.x) * .012);
+    var o = { x: 0, y: 0, h: h, flip: (D.face || 1) !== f, style: A.style, dpr: g.devicePixelRatio || 1 };
+    if (fly) [[.12, .22], [.06, .4]].forEach(function (k) { cx.globalAlpha = k[1]; A.draw(cx, b.sp, Object.assign({}, o, { x: -f * h * k[0] })); });
+    cx.globalAlpha = 1; A.draw(cx, b.sp, o);
+    cx.restore();
+  }
+
   function draw(cx, b, now) {
+    if (g.SceneArt && g.SceneArt.has(b.sp)) return art(cx, b, now);
     var S = spec(b.sp, b.sex), p = b.pose || {}, f = b.f || 1, s = b.s * S.size, fly = p.fly || 0, hov = p.hover ? 1 : 0;
     var bl = S.bl, bh = S.bh * (1 + (p.fluff || 0) * .16), hr = S.hr * (1 + (p.fluff || 0) * .08), peck = p.peck || 0, pre = p.preen || 0;
     var tilt = S.tilt * (1 - fly) + fly * (hov ? .75 : .04) + (p.dt || 0) - peck * .5;
@@ -290,8 +309,12 @@
 
   // A still portrait for the visitor list.
   function portrait(c, id, sex) {
-    var x = c.getContext('2d'), d = c.width;
+    var x = c.getContext('2d'), d = c.width, A = g.SceneArt;
     x.clearRect(0, 0, d, c.height);
+    if (A && A.has(id)) {
+      var D = A[id], k = Math.min(c.height * .9 / D.h, d * .9 / D.w);
+      return A.draw(x, id, { x: d / 2 - (D.x0 + D.w / 2) * k, y: c.height / 2 - (D.y0 + D.h / 2) * k, h: D.h * k, style: A.style, dpr: 1 });
+    }
     draw(x, { sp: id, sex: sex, x: d * .5, y: c.height * .86, f: 1, s: d * (id === 'parakeet' ? .42 : id === 'sunbird' ? .9 : id === 'sparrow' ? .7 : .58), pose: { noShadow: 1, cock: id === 'robin' ? -.2 : 0 } }, 0);
   }
 

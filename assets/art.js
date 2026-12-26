@@ -19,6 +19,10 @@
     g.globalAlpha = .4; g.lineWidth = 1.5 * px; g.stroke(p); g.globalAlpha = 1;
   }
   A.styles = ['plate', 'tone', 'ink'];
+  var q = /[?&]style=(\w+)/.exec(location.search), st = q && q[1];
+  try { st = st || localStorage.getItem('scenes:style'); } catch (e) {}
+  A.style = A.styles.indexOf(st) >= 0 ? st : 'plate';
+  A.has = function (id) { return !!(A[id] && A[id].sil); };
   A.draw = function (g, id, o) {
     var a = prep(id), s = o.h / a.D.h, px = 1 / (s * (o.dpr || 1));
     g.save(); g.translate(o.x, o.y); g.scale(o.flip ? -s : s, s); g.lineJoin = 'round';

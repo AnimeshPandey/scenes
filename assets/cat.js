@@ -12,7 +12,19 @@
   }
 
   // c: x, y (where the loaf meets the ground), s (loaf length), f (facing), and the eased pose.
+  function art(cx, c, now) {
+    var A = g.SceneArt, D = A.cat, h = c.s * .95 * D.h / D.w, k = h / D.h, br = 1 + Math.sin(now / 900) * .012 * (1 + (c.down || 0)), fl = (D.face || 1) !== c.f;
+    var sg = cx.createRadialGradient(0, 0, 0, 0, 0, c.s * .6); sg.addColorStop(0, 'rgba(20,22,16,.34)'); sg.addColorStop(1, 'rgba(20,22,16,0)');
+    cx.save(); cx.translate(c.x, c.y); cx.scale(1, .22); cx.fillStyle = sg; cx.beginPath(); cx.arc(0, 0, c.s * .6, 0, TAU); cx.fill(); cx.restore();
+    cx.save(); cx.translate(c.x, c.y); cx.scale(1, br);
+    A.draw(cx, 'cat', { x: 0, y: 0, h: h, flip: fl, style: A.style, dpr: g.devicePixelRatio || 1 });
+    cx.restore();
+    var hd = D.head || [0, -D.h * .6];
+    return [c.x + (fl ? -1 : 1) * hd[0] * k, c.y + hd[1] * k * br];
+  }
+
   function draw(cx, c, now, night) {
+    if (g.SceneArt && g.SceneArt.has('cat')) return art(cx, c, now);
     var s = c.s, f = c.f, d = c.down || 0, br = 1 + Math.sin(now / 900) * .012 * (1 + d), y = c.yaw || 0, p = c.pitch || 0, lx = -f * .5;
     cx.save(); cx.translate(c.x, c.y); cx.scale(f * s, s * br); cx.lineJoin = cx.lineCap = 'round';
     var sg = cx.createRadialGradient(0, 0, 0, 0, 0, .62); sg.addColorStop(0, 'rgba(20,22,16,.34)'); sg.addColorStop(1, 'rgba(20,22,16,0)');
