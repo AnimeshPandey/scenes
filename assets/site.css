@@ -1,0 +1,42 @@
+:root { --ink: #24221d; --paper: rgba(250, 246, 236, .94); --line: rgba(36, 34, 29, .14); color-scheme: light; }
+:root[data-sky="night"] { --ink: #eef0f8; --paper: rgba(28, 32, 52, .9); --line: rgba(238, 240, 248, .18); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #3f6f6a; font: 15px/1.45 ui-serif, Georgia, "Times New Roman", serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#garden { position: fixed; inset: 0; background: radial-gradient(ellipse 80% 70% at 50% 42%, #3d6d69, #4c8379 70%, #568d7f); touch-action: manipulation; }
+#garden canvas, #garden div { position: absolute; inset: 0; width: 100%; height: 100%; }
+#bank, #life, #glow, #grade, #light { pointer-events: none; }
+#koi:focus-visible { outline: 3px solid #f6f1e7; outline-offset: -6px; }
+#grade { mix-blend-mode: multiply; background: #fff; transition: background-color 15s linear; }
+#light { mix-blend-mode: screen; }
+.bar { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.bar button, #log-close { min-height: 44px; min-width: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.bar button:focus-visible, #log-close:focus-visible, #log a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#count:not(:empty) { font: 600 12px/1 system-ui, sans-serif; min-width: 20px; padding: 4px 6px; border-radius: 10px; background: #c8313f; color: #fff; text-align: center; }
+#pause i { width: 10px; height: 12px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
+#pause[aria-pressed="true"] i { border-width: 6px 0 6px 10px; border-style: solid; border-color: transparent transparent transparent currentColor; width: 0; height: 0; }
+#caption { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); margin: 0; max-width: min(46ch, calc(100vw - 230px)); padding: 10px 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s; pointer-events: none; overflow-wrap: anywhere; }
+#caption.on { opacity: 1; transform: none; }
+#credit { display: none; }
+.wall .bar { display: none; }
+.wall #credit { display: block; position: fixed; right: 14px; bottom: 10px; font: 12px/1 system-ui, sans-serif; color: rgba(250, 246, 236, .55); text-decoration: none; }
+.wall #caption { max-width: 46ch; }
+#log { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0 20px 20px; border: 1px solid var(--line); border-radius: 18px; background: #faf6ec; color: #24221d; overflow: auto; }
+#log::backdrop { background: rgba(20, 28, 26, .45); }
+#log header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 6px; background: #faf6ec; }
+#log h2 { margin: 18px 0 6px; font-size: 19px; font-weight: 600; }
+#log header h2 { margin: 0; }
+#log-close { padding: 0; font-size: 24px; justify-content: center; }
+#seen { margin: 0 0 10px; color: #5a554b; }
+#visitors { list-style: none; margin: 0; padding: 0; }
+#visitors li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(36, 34, 29, .1); }
+#visitors li.none canvas { filter: grayscale(1) opacity(.45); }
+#visitors canvas { width: 64px; height: 48px; flex: none; }
+#visitors div { min-width: 0; }
+#visitors small { display: block; color: #5a554b; font-size: 14px; }
+#visitors span { color: #5a554b; }
+.keep { margin: 0; padding-left: 18px; }
+.keep li { margin: 6px 0; }
+#log a { color: #1f5c55; }
+code { font-size: 13px; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { #caption, #grade { transition: none; } }
