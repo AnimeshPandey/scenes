@@ -1,0 +1,4 @@
+{
+  "shownames": { "type": "checkbox", "text": "Show bird names", "value": true },
+  "fps": { "type": "dropdown", "text": "Frame rate", "value": 1, "items": ["20", "30", "60"] }
+}

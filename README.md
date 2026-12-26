@@ -31,3 +31,7 @@ Check the clock logic with `node test/check.js`.
 ## Licences
 
 Code: MIT ([LICENSE](LICENSE)). Drawings and animation: reserved ([ART-LICENSE](ART-LICENSE)).
+
+## Wallpapers
+
+`scripts/package.sh` builds `download/scenes-wallpaper-engine.zip` and `download/scenes-lively.zip` (the site files with the buttons hidden, plus each host's manifest). Wallpaper Engine passes its frame cap and pause to the page; Lively sends its own settings. On a Mac, Plash runs the site itself: add `https://scenes.anmshpndy.com/?wallpaper`. Every package links back to the site.
