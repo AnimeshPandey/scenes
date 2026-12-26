@@ -21,6 +21,7 @@
     g.globalAlpha = .4; g.lineWidth = 1.5 * px; g.stroke(p); g.globalAlpha = 1;
   }
   A.styles = ['plate', 'tone', 'ink'];
+  var WASH = { hibiscus: 1 };
   var q = /[?&]style=(\w+)/.exec(location.search), st = q && q[1];
   try { st = st || localStorage.getItem('scenes:style'); } catch (e) {}
   A.style = A.styles.indexOf(st) >= 0 ? st : 'plate';
@@ -33,7 +34,7 @@
       g.fillStyle = INK; g.fill(a.sil);
       g.save(); g.clip(a.sil);
       g.fillStyle = PAPER; g.fill(a.lv[0], 'evenodd');
-      a.cl.forEach(function (l) { if (l.v) { g.fillStyle = l.c; g.globalAlpha = .9; g.fill(l.p, 'evenodd'); g.globalAlpha = 1; } });
+      a.cl.forEach(function (l) { if (l.v || WASH[id]) { g.fillStyle = l.c; g.globalAlpha = l.v ? .9 : .45; g.fill(l.p, 'evenodd'); g.globalAlpha = 1; } });
       g.strokeStyle = INK; g.globalAlpha = .55; g.lineWidth = .9 * px; g.stroke(a.lv[1]); g.globalAlpha = 1;
       g.restore();
       g.strokeStyle = INK; g.lineWidth = 1.3 * px; g.stroke(a.sil);

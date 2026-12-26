@@ -219,7 +219,7 @@
   var FQ = { bulbul: 4.5, myna: 3.8, sparrow: 5.5, parakeet: 5, robin: 4.5, sunbird: 9 };
   var STAY = { bulbul: [30, 90], myna: [40, 110], sparrow: [30, 80], parakeet: [35, 90], robin: [35, 100], sunbird: [14, 30] };
 
-  function taken(x, y, r) { return birds.some(function (o) { return o.st !== 'leave' && o.tx != null && Math.hypot(o.tx - x, o.ty - y) < r; }); }
+  function taken(x, y, r, me) { return birds.some(function (o) { return o !== me && o.st !== 'leave' && o.tx != null && Math.hypot(o.tx - x, o.ty - y) < r; }); }
   function groundSpot() {
     for (var i = 0; i < 30; i++) {
       var x = L.shrub.x + L.shrub.w * .5 + u * .3 + rnd() * (W - L.shrub.w - u * .6), y = top(x) + bh * (.24 + rnd() * .32);
@@ -278,7 +278,7 @@
     while ((t -= A[i][1]) > 0) i++;
     var n = A[i][0], d = { look: .35, preen: 1.6, flick: .5, peck: .9, walk: 1.6, hop: .5, drink: 1.4, bathe: 2.4, sing: 1.8, nibble: 1.6 }[n];
     o.act = { n: n, t: 0, d: d };
-    if (n === 'hop' || n === 'walk') { var g = groundSpot(); if (!g || Math.hypot(g.x - o.x, g.y - o.y) > u * 1.6) { var dx = (rnd() - .5) * u * 1.2; g = { x: o.x + dx, y: o.y + (rnd() - .5) * bh * .08 }; } if (g.x < L.shrub.x + L.shrub.w * .5 || g.x > W - u * .3 || Math.hypot(g.x - L.bowl.x, g.y - L.bowl.y) < L.bowl.r * 1.2) { o.act.n = 'look'; o.act.d = .35; } else { o.act.from = [o.x, o.y]; o.act.to = [g.x, g.y]; o.f = g.x > o.x ? 1 : -1; o.act.d = n === 'walk' ? Math.max(.8, Math.hypot(g.x - o.x, g.y - o.y) / (u * .9)) : .45; } }
+    if (n === 'hop' || n === 'walk') { var g = groundSpot(); if (!g || Math.hypot(g.x - o.x, g.y - o.y) > u * 1.6) { var dx = (rnd() - .5) * u * 1.2; g = { x: o.x + dx, y: o.y + (rnd() - .5) * bh * .08 }; } if (taken(g.x, g.y, u * .45, o) || g.x < L.shrub.x + L.shrub.w * .5 || g.x > W - u * .3 || Math.hypot(g.x - L.bowl.x, g.y - L.bowl.y) < L.bowl.r * 1.2) { o.act.n = 'look'; o.act.d = .35; } else { o.act.from = [o.x, o.y]; o.act.to = [g.x, g.y]; o.f = g.x > o.x ? 1 : -1; o.act.d = n === 'walk' ? Math.max(.8, Math.hypot(g.x - o.x, g.y - o.y) / (u * .9)) : .45; } }
   }
 
   function stepBird(o, dt, now) {
@@ -363,7 +363,10 @@
   // ---------- light: clock grade, mist, moon, diya, fireflies ----------
   function clock() {
     S = CL.sky(minute());
-    $('grade').style.backgroundColor = 'rgb(' + S.mul + ')';
+    var gr = $('grade'), first = !gr.style.backgroundColor;
+    if (first) gr.style.transition = 'none';
+    gr.style.backgroundColor = 'rgb(' + S.mul + ')';
+    if (first) { void gr.offsetWidth; gr.style.transition = ''; }
     $('light').style.background = 'radial-gradient(circle at ' + (S.gx * 100).toFixed(1) + '% ' + (S.gy * 100).toFixed(1) + '%, rgba(' + S.glow + ',' + S.ga.toFixed(3) + '), transparent 62%)';
     root.dataset.sky = S.label.toLowerCase();
   }
@@ -376,9 +379,9 @@
     gx.globalCompositeOperation = 'lighter';
     if (night > .25) {
       var mx = W * .78, my = H * .2, k = (night - .25) / .75;
-      soft(gx, mx, my, u * .9, [200, 214, 255], .1 * k);
+      soft(gx, mx, my, u * 1.1, [200, 214, 255], .18 * k);
       gx.lineCap = 'round';
-      for (i = 0; i < 12; i++) { var hw = (u * .12 + i * u * .02) * (.55 + .45 * Math.sin(t * 1.3 + i * 1.7)); gx.strokeStyle = 'rgba(230,236,255,' + (.28 * k * (1 - i / 13)).toFixed(3) + ')'; gx.lineWidth = 1.6; gx.beginPath(); gx.moveTo(mx - hw + Math.sin(t + i) * 3, my + i * u * .07); gx.lineTo(mx + hw + Math.sin(t + i) * 3, my + i * u * .07); gx.stroke(); }
+      for (i = 0; i < 12; i++) { var hw = (u * .12 + i * u * .02) * (.55 + .45 * Math.sin(t * 1.3 + i * 1.7)); gx.strokeStyle = 'rgba(230,236,255,' + (.5 * k * (1 - i / 13)).toFixed(3) + ')'; gx.lineWidth = 1.6; gx.beginPath(); gx.moveTo(mx - hw + Math.sin(t + i) * 3, my + i * u * .07); gx.lineTo(mx + hw + Math.sin(t + i) * 3, my + i * u * .07); gx.stroke(); }
     }
     if (S.diya > 0 && L.diya.wick) {
       var w = L.diya.wick, fl = 1 + .08 * Math.sin(t * 13) + .05 * Math.sin(t * 31 + 1), fh = u * .17 * fl;
@@ -477,7 +480,7 @@
       li.appendChild(cv); li.appendChild(d); ul.appendChild(li);
     });
     var seen = CL.BIRDS.filter(function (b) { return log.seen[b.id]; }).length;
-    $('seen').textContent = seen + ' of ' + CL.BIRDS.length + ' birds seen so far. It is ' + S.label.toLowerCase() + ' in the garden, ' + hm(Date.now()) + ' on your clock.';
+    $('seen').textContent = seen + ' of ' + CL.BIRDS.length + ' birds seen so far. It is ' + S.label.toLowerCase() + ' in the garden, ' + hm(new Date().setHours(0, minute(), 0, 0)) + ' on your clock.';
   }
 
   function back() {
@@ -502,8 +505,10 @@
     if (!moving()) pond.redraw();
   });
   var pb = $('pause');
-  if (pb) pb.addEventListener('click', function () { pond.play(!pond.playing()); pb.setAttribute('aria-pressed', String(!pond.playing())); pb.querySelector('span').textContent = pond.playing() ? 'Pause' : 'Play'; });
-  if (pb && !pond.playing()) { pb.setAttribute('aria-pressed', 'true'); pb.querySelector('span').textContent = 'Play'; }
+  function playing(v) { pond.play(v); if (pb) { pb.setAttribute('aria-pressed', String(!v)); pb.querySelector('span').textContent = v ? 'Pause' : 'Play'; } }
+  if (pb) pb.addEventListener('click', function () { playing(!pond.playing()); });
+  if (pb && !pond.playing()) playing(false);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { playing(!e.matches); });
   var dl = $('log');
   if ($('log-open')) $('log-open').addEventListener('click', function () { render(); dl.showModal(); });
   document.querySelectorAll('input[name="look"]').forEach(function (r) {
