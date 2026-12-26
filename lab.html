@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Scenes lab: visitors</title>
+<style>body{margin:0;background:#7a9a5a;font:14px system-ui}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script src="assets/birds.js"></script>
+<script>
+var c = document.getElementById('c'), x = c.getContext('2d'), W = c.width = innerWidth * 2, H = c.height = innerHeight * 2;
+c.style.width = innerWidth + 'px';
+var poses = [{}, { peck: 1 }, { fly: 1, flap: -1.4 }, { fly: 1, flap: 1.2 }, { preen: 1 }, { open: 1, sing: 1 }];
+function frame(now) {
+  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#86a463'; x.fillRect(0, 0, W, H);
+  var ids = SceneBirds.ids, cw = W / poses.length, rh = H / (ids.length + 2);
+  ids.concat(['sparrow', 'robin']).forEach(function (id, r) {
+    poses.forEach(function (p, i) {
+      var q = Object.assign({}, p); if (q.fly) q.flap = p.flap + (location.hash ? now / 90 : 0);
+      SceneBirds.draw(x, { sp: id, sex: r >= ids.length ? 'f' : 'm', x: cw * (i + .5), y: rh * (r + .85), f: i % 2 ? -1 : 1, s: rh * .55, pose: q }, now);
+    });
+  });
+  if (location.hash) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

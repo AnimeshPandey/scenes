@@ -1,0 +1,14 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "A hand-drawn living garden on your clock: Indian garden birds visit through the day, a cat dozes on its stone, koi swim below. Free at https://scenes.anmshpndy.com/",
+	"file" : "index.html",
+	"general" : {
+		"properties" : {
+			"shownames" : { "order" : 100, "text" : "Show bird names", "type" : "bool", "value" : true }
+		}
+	},
+	"preview" : "preview.jpg",
+	"tags" : [ "Nature" ],
+	"title" : "Scenes: the pond garden",
+	"type" : "web"
+}

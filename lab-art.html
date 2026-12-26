@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes: traced art lab</title>
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #ddd5c4; color: #2a2420; }
+  h1 { font-size: 16px; margin: 12px 16px; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<h1>Traced art: rows are styles (plate, tone, ink); columns are large, laptop and phone sizes, on paper and over the pond</h1>
+<canvas id="c"></canvas>
+<script src="assets/art/bulbul.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/birds.js"></script>
+<script>
+  var cv = document.getElementById('c'), g = cv.getContext('2d'), dpr = devicePixelRatio || 1;
+  var W = Math.min(innerWidth, 1400), rowH = 420, H = rowH * SceneArt.styles.length + 200;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; g.scale(dpr, dpr);
+  var id = (location.hash.slice(1) || 'bulbul'), half = W / 2;
+  SceneArt.styles.forEach(function (st, r) {
+    var y0 = r * rowH;
+    g.fillStyle = '#efe6d2'; g.fillRect(0, y0, half, rowH);
+    g.fillStyle = 'rgb(70,122,114)'; g.fillRect(half, y0, half, rowH);
+    g.fillStyle = '#2a2420'; g.fillText(st, 8, y0 + 16);
+    [0, half].forEach(function (x0) {
+      SceneArt.draw(g, id, { x: x0 + 150, y: y0 + 250, h: 360, style: st, dpr: dpr });
+      SceneArt.draw(g, id, { x: x0 + 330, y: y0 + 120, h: 110, style: st, dpr: dpr });
+      SceneArt.draw(g, id, { x: x0 + 450, y: y0 + 100, h: 75, style: st, dpr: dpr, flip: true });
+    });
+  });
+  var y1 = rowH * SceneArt.styles.length;
+  g.fillStyle = 'rgb(70,122,114)'; g.fillRect(0, y1, W, 200); g.fillStyle = '#efe6d2'; g.fillText('flight, four wing phases', 8, y1 + 16);
+  [0, 1.2, 2.4, 3.6].forEach(function (ph, i) {
+    SceneBirds.draw(g, { sp: id, x: 140 + i * 220, y: y1 + 150, f: i % 2 ? -1 : 1, s: 140, pose: { fly: 1, flap: ph } }, 0);
+  });
+</script>
+</body>
+</html>

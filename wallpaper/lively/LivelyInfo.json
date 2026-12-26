@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Scenes: the pond garden",
+  "Thumbnail": "preview.jpg",
+  "Preview": null,
+  "Desc": "A hand-drawn living garden on your clock. Free at https://scenes.anmshpndy.com/",
+  "Author": "Animesh Pandey",
+  "License": "Code MIT, artwork reserved",
+  "Contact": "https://scenes.anmshpndy.com/",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": null,
+  "IsAbsolutePath": false
+}

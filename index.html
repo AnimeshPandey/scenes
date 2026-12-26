@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scenes: the pond garden</title>
+<meta name="description" content="A hand-drawn living garden on your clock. Indian garden birds visit through the day, a cat dozes on its stone and koi swim below. Free, for a second screen or your desktop wallpaper.">
+<meta name="theme-color" content="#467a72">
+<link rel="canonical" href="https://scenes.anmshpndy.com/">
+<meta property="og:title" content="Scenes: the pond garden">
+<meta property="og:description" content="A hand-drawn living garden on your clock, free on the web and as a wallpaper.">
+<meta property="og:url" content="https://scenes.anmshpndy.com/">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<h1 class="sr-only">Scenes: the pond garden</h1>
+<main id="garden" class="pond">
+  <canvas id="koi" aria-label="The koi pond. Tap the water, or press Enter, to feed the koi."></canvas>
+  <canvas id="bank" aria-hidden="true"></canvas>
+  <canvas id="life" aria-hidden="true"></canvas>
+  <div id="grade" aria-hidden="true"></div>
+  <div id="light" aria-hidden="true"></div>
+  <canvas id="glow" aria-hidden="true"></canvas>
+</main>
+<p id="caption" role="status"></p>
+<nav class="bar" aria-label="Garden">
+  <button id="log-open" type="button">Visitors <b id="count"></b></button>
+  <button id="pause" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Pause</span></button>
+</nav>
+<a id="credit" href="https://scenes.anmshpndy.com/">scenes.anmshpndy.com</a>
+<dialog id="log" aria-labelledby="log-title">
+  <header><h2 id="log-title">Who visited today</h2><button id="log-close" type="button" aria-label="Close">×</button></header>
+  <p id="seen"></p>
+  <ul id="visitors"></ul>
+  <h2>Keep the garden open</h2>
+  <ul class="keep">
+    <li><strong>Wallpaper Engine</strong> (Windows): <a href="download/scenes-wallpaper-engine.zip">download the wallpaper</a>, unzip it, then in Wallpaper Engine choose Open from file and pick <code>project.json</code>.</li>
+    <li><strong>Lively</strong> (Windows, free): <a href="download/scenes-lively.zip">download the wallpaper</a> and drop the zip onto Lively.</li>
+    <li><strong>Plash</strong> (Mac, free): add the website <code>https://scenes.anmshpndy.com/?wallpaper</code>.</li>
+    <li>Or keep this page open on a second screen. It runs at 30 frames a second and stops when hidden.</li>
+  </ul>
+  <h2>Look</h2>
+  <fieldset class="looks"><legend>How the garden is drawn</legend>
+    <label><input type="radio" name="look" value="plate"> Plate</label>
+    <label><input type="radio" name="look" value="tone"> Tone</label>
+    <label><input type="radio" name="look" value="ink"> Ink</label>
+  </fieldset>
+  <h2>About</h2>
+  <p>A garden that keeps your time: busy at dawn, quiet at noon, a second rush before dusk, fireflies and a lit diya at night. Free. The code is <a href="https://github.com/AnimeshPandey/scenes">MIT on GitHub</a>; the birds, the cat and the hibiscus are traced from public-domain natural-history plates and free-licence photos, <a href="https://github.com/AnimeshPandey/scenes#credits">credited in the README</a>; the tracing and animation are reserved. Made by <a href="https://anmshpndy.com/">Animesh Pandey</a>.</p>
+</dialog>
+<script src="assets/clock.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/art/bulbul.js"></script>
+<script src="assets/art/myna.js"></script>
+<script src="assets/art/sparrow.js"></script>
+<script src="assets/art/parakeet.js"></script>
+<script src="assets/art/robin.js"></script>
+<script src="assets/art/sunbird.js"></script>
+<script src="assets/art/cat.js"></script>
+<script src="assets/art/hibiscus.js"></script>
+<script src="assets/birds.js"></script>
+<script src="assets/cat.js"></script>
+<script src="assets/pond.js"></script>
+<script src="assets/garden.js"></script>
+</body>
+</html>
