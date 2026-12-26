@@ -155,12 +155,18 @@
       cx.save(); cx.translate(b.x, b.y); cx.scale(1, .2); cx.fillStyle = sg; cx.beginPath(); cx.arc(0, 0, h * .22, 0, TAU); cx.fill(); cx.restore();
     }
     cx.save(); cx.translate(b.x + (p.hover ? Math.sin(now / 40) * h * .02 : 0), b.y);
-    cx.rotate(f * ((p.peck || 0) * .5 - (p.preen || 0) * .25 - (p.sing || 0) * .12 + fly * .2));
-    if (fly) { var w = Math.abs(Math.sin(p.flap || 0)); cx.scale(1 + w * .06, 1 - w * .14); }
-    else cx.scale(1, 1 + Math.sin(now / 650 + b.x) * .012);
-    var o = { x: 0, y: 0, h: h, flip: (D.face || 1) !== f, style: A.style, dpr: g.devicePixelRatio || 1 };
-    if (fly) [[.12, .22], [.06, .4]].forEach(function (k) { cx.globalAlpha = k[1]; A.draw(cx, b.sp, Object.assign({}, o, { x: -f * h * k[0] })); });
+    cx.rotate(f * ((p.peck || 0) * .5 - (p.preen || 0) * .25 - (p.sing || 0) * .12 + fly * .6));
+    if (!fly) cx.scale(1, 1 + Math.sin(now / 650 + b.x) * .012);
+    var o = { x: 0, y: 0, h: h, flip: (D.face || 1) !== f, style: A.style, dpr: g.devicePixelRatio || 1 }, k = h / D.h;
+    var sx = (D.face || 1) * f * (D.x0 + D.w * .42) * k, sy = (D.y0 + D.h * .36) * k, Lw = Math.min(D.w, D.h * .6) * k * .8, c = Lw * .5;
+    var W = new Path2D(); W.moveTo(f * c * .6, 0); W.quadraticCurveTo(f * c * .2, -Lw * .7, -f * Lw * .35, -Lw); W.quadraticCurveTo(-f * c * .2, -Lw * .45, -f * c * .9, 0); W.closePath();
+    function wing(ph, al) {
+      cx.save(); cx.translate(sx, sy); cx.scale(1, Math.sin(ph)); cx.globalAlpha = al * fly;
+      cx.fillStyle = A.tint(b.sp, A.style); cx.fill(W); cx.restore();
+    }
+    if (fly) { wing((p.flap || 0) - .25, .45); [[.08, .28]].forEach(function (q) { cx.globalAlpha = q[1] * fly; A.draw(cx, b.sp, Object.assign({}, o, { x: -f * h * q[0] })); }); }
     cx.globalAlpha = 1; A.draw(cx, b.sp, o);
+    if (fly) wing(p.flap || 0, .7);
     cx.restore();
   }
 

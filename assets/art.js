@@ -6,12 +6,14 @@
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255;
     return Math.max(r, g, b) - Math.min(r, g, b) > 80;
   }
+  function luma(h) { var n = parseInt(h.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; }
   function prep(id) {
     if (cache[id]) return cache[id];
     var D = A[id];
     return (cache[id] = {
       D: D, sil: many(D.sil), lv: D.lv.map(many),
-      cl: D.cl.map(function (l) { return { c: l[0], p: many(l[1]), v: vivid(l[0]) }; })
+      cl: D.cl.map(function (l) { return { c: l[0], p: many(l[1]), v: vivid(l[0]) }; }),
+      dark: D.cl.map(function (l) { return l[0]; }).sort(function (a, b) { return luma(a) - luma(b); })[0]
     });
   }
   function soft(g, p, c, px) {
@@ -22,6 +24,7 @@
   var q = /[?&]style=(\w+)/.exec(location.search), st = q && q[1];
   try { st = st || localStorage.getItem('scenes:style'); } catch (e) {}
   A.style = A.styles.indexOf(st) >= 0 ? st : 'plate';
+  A.tint = function (id, style) { var a = prep(id); return style === 'ink' ? INK : style === 'tone' ? (a.D.tone || TONE)[1] : a.dark; };
   A.has = function (id) { return !!(A[id] && A[id].sil); };
   A.draw = function (g, id, o) {
     var a = prep(id), s = o.h / a.D.h, px = 1 / (s * (o.dpr || 1));

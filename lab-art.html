@@ -15,9 +15,10 @@
 <canvas id="c"></canvas>
 <script src="assets/art/bulbul.js"></script>
 <script src="assets/art.js"></script>
+<script src="assets/birds.js"></script>
 <script>
   var cv = document.getElementById('c'), g = cv.getContext('2d'), dpr = devicePixelRatio || 1;
-  var W = Math.min(innerWidth, 1400), rowH = 420, H = rowH * SceneArt.styles.length;
+  var W = Math.min(innerWidth, 1400), rowH = 420, H = rowH * SceneArt.styles.length + 200;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; g.scale(dpr, dpr);
   var id = (location.hash.slice(1) || 'bulbul'), half = W / 2;
   SceneArt.styles.forEach(function (st, r) {
@@ -30,6 +31,11 @@
       SceneArt.draw(g, id, { x: x0 + 330, y: y0 + 120, h: 110, style: st, dpr: dpr });
       SceneArt.draw(g, id, { x: x0 + 450, y: y0 + 100, h: 75, style: st, dpr: dpr, flip: true });
     });
+  });
+  var y1 = rowH * SceneArt.styles.length;
+  g.fillStyle = 'rgb(70,122,114)'; g.fillRect(0, y1, W, 200); g.fillStyle = '#efe6d2'; g.fillText('flight, four wing phases', 8, y1 + 16);
+  [0, 1.2, 2.4, 3.6].forEach(function (ph, i) {
+    SceneBirds.draw(g, { sp: id, x: 140 + i * 220, y: y1 + 150, f: i % 2 ? -1 : 1, s: 140, pose: { fly: 1, flap: ph } }, 0);
   });
 </script>
 </body>
