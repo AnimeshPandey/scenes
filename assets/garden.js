@@ -143,7 +143,8 @@
   function shrub(c) {
     var S0 = L.shrub, x0 = S0.x, i, lv = [], A = window.SceneArt;
     if (A && A.has('hibiscus')) {
-      var D = A.hibiscus, hh = S0.h * 1.05, k = hh / D.h;
+      var D = A.hibiscus, hh = S0.h * .62, k = hh / D.h;
+      A.draw(c, 'hibiscus', { x: x0 + S0.w * .55, y: H + 2, h: hh * .8, style: A.style, dpr: DPR, flip: true });
       A.draw(c, 'hibiscus', { x: x0 + S0.w * .2, y: H + 2, h: hh, style: A.style, dpr: DPR });
       L.flowers = [[.3, .2], [.65, .38], [.45, .55]].slice(0, W < 700 ? 2 : 3).map(function (q) {
         var fx = x0 + S0.w * .2 + (D.x0 + D.w * q[0]) * k, fy = H + (D.y0 + D.h * q[1]) * k; return { x: fx, y: fy, tip: [fx, fy], r: u * .26 };

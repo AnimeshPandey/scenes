@@ -40,6 +40,13 @@ Each traced subject and the reference it was traced from. To retrace one: `pytho
 | Subject | Reference | Licence |
 |---|---|---|
 | Red-vented bulbul | *Ixos haemorrhous*, W. E. Hitchcock, lithograph, Philadelphia 1858, [Wellcome Collection V0022216](https://wellcomecollection.org/works/zpqurxe2) | Public Domain Mark |
+| Rose-ringed parakeet | *Palaeornis torquatus*, J. G. Keulemans, *Onze vogels in huis en tuin*, 1876 ([Commons](https://commons.wikimedia.org/wiki/File:Psittacula_krameri_1876.jpg)) | Public domain |
+| Purple sunbird | *Cinnyris asiaticus*, J. G. Keulemans, Shelley's *Monograph of the Nectariniidae*, 1880 ([Commons](https://commons.wikimedia.org/wiki/File:Cinnyris_asiaticus_Keulemans.jpg)) | Public domain |
+| House sparrow | *Passer domesticus*, J. G. Keulemans, 1876 ([Commons](https://commons.wikimedia.org/wiki/File:Passer_domesticus_1876.jpg)) | Public domain |
+| Common myna | "Merle des Philippines", Buffon plate, Iconographia Zoologica, University of Amsterdam ([Commons](https://commons.wikimedia.org/wiki/File:Acridotheres_tristis_-_1700-1880_-_Print_-_Iconographia_Zoologica_-_Special_Collections_University_of_Amsterdam_-_UBA01_IZ15800047.tif)) | Public domain (PD-art, PD-old) |
+| Oriental magpie-robin | Magpie-robin, Elizabeth Gwillim, Madras 1801, McGill Blacker-Wood collection ([Commons](https://commons.wikimedia.org/wiki/File:Magpie_robin_Gwillim.jpg)) | Public domain |
+| Cat | "Orange Cat in Basket", Franxes, 2006 ([Commons](https://commons.wikimedia.org/wiki/File:Orange_Cat_in_Basket.jpg)) | Public domain (released by the photographer) |
+| Hibiscus | Plate 158, Curtis's *Botanical Magazine* vol. 5, 1792 ([Commons](https://commons.wikimedia.org/wiki/File:The_Botanical_Magazine,_Plate_158_(Volume_5,_1792).png)) | Public domain |
 
 
 ## Wallpapers
