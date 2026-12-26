@@ -15,8 +15,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #3f6f6a; fon
 #count:not(:empty) { font: 600 12px/1 system-ui, sans-serif; min-width: 20px; padding: 4px 6px; border-radius: 10px; background: #c8313f; color: #fff; text-align: center; }
 #pause i { width: 10px; height: 12px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
 #pause[aria-pressed="true"] i { border-width: 6px 0 6px 10px; border-style: solid; border-color: transparent transparent transparent currentColor; width: 0; height: 0; }
-#caption { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); margin: 0; max-width: min(46ch, calc(100vw - 230px)); padding: 10px 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s; pointer-events: none; overflow-wrap: anywhere; }
-#caption.on { opacity: 1; transform: none; }
+#caption { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); margin: 0; max-width: min(46ch, calc(100vw - 24px)); width: max-content; text-align: center; padding: 10px 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); opacity: 0; transform: translate(-50%, -6px); transition: opacity .5s, transform .5s; pointer-events: none; overflow-wrap: anywhere; }
+#caption.on { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 600px) { .bar { top: max(12px, env(safe-area-inset-top)); bottom: auto; } #caption { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); transform: translate(-50%, 6px); } }
 #credit { display: none; }
 .wall .bar { display: none; }
 .wall #credit { display: block; position: fixed; right: 14px; bottom: 10px; font: 12px/1 system-ui, sans-serif; color: rgba(250, 246, 236, .55); text-decoration: none; }
