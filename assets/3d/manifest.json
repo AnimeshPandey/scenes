@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "generatedDate": "2026-12-29",
   "generator": "AI image generation",
   "colorSpace": "SRGBColorSpace",
@@ -84,13 +84,99 @@
         "bird-sparrow.webp",
         "bird-parakeet.webp",
         "bird-robin.webp",
-        "bird-sunbird.webp"
+        "bird-sunbird.webp",
+        "bird-sparrow-f.webp",
+        "bird-parakeet-f.webp",
+        "bird-robin-f.webp",
+        "bird-sunbird-f.webp",
+        "bird-cuckoo.webp",
+        "bird-wagtail.webp",
+        "bird-cardinal.webp",
+        "bird-bluejay.webp",
+        "bird-american-robin.webp",
+        "bird-chickadee.webp",
+        "bird-american-goldfinch.webp",
+        "bird-hummingbird.webp",
+        "bird-european-robin.webp",
+        "bird-bluetit.webp",
+        "bird-blackbird.webp",
+        "bird-european-goldfinch.webp",
+        "bird-woodpigeon.webp",
+        "bird-wren.webp"
       ]
     },
     "cat": {
       "meta": "cat-atlas.json",
       "fur": "cat-fur.webp",
       "faces": "cat-faces.webp"
+    },
+    "seasons": {
+      "meta": "seasons-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true,
+      "files": [
+        "season-monsoon.webp",
+        "season-diwali.webp",
+        "season-winter.webp",
+        "season-spring.webp",
+        "season-autumn.webp",
+        "season-snow.webp"
+      ]
     }
+  },
+  "packs": {
+    "wave1": [
+      "tx-floor.webp",
+      "tx-stone.webp",
+      "tx-moss.webp",
+      "tx-grass.webp",
+      "tx-terracotta.webp",
+      "tx-bark.webp",
+      "tx-paper.webp",
+      "plants-atlas.webp",
+      "koi-atlas.webp",
+      "bird-bulbul.webp",
+      "bird-myna.webp",
+      "bird-sparrow.webp",
+      "bird-parakeet.webp",
+      "bird-robin.webp",
+      "bird-sunbird.webp",
+      "cat-fur.webp",
+      "cat-faces.webp"
+    ],
+    "wave2a": [
+      "bird-sparrow-f.webp",
+      "bird-parakeet-f.webp",
+      "bird-robin-f.webp",
+      "bird-sunbird-f.webp"
+    ],
+    "wave2b": [
+      "season-monsoon.webp",
+      "season-diwali.webp",
+      "season-winter.webp",
+      "season-spring.webp",
+      "season-autumn.webp",
+      "season-snow.webp"
+    ],
+    "wave2c": [
+      "bird-cuckoo.webp",
+      "bird-wagtail.webp"
+    ],
+    "wave3": [
+      "bird-cardinal.webp",
+      "bird-bluejay.webp",
+      "bird-american-robin.webp",
+      "bird-chickadee.webp",
+      "bird-american-goldfinch.webp",
+      "bird-hummingbird.webp"
+    ],
+    "wave4": [
+      "bird-european-robin.webp",
+      "bird-bluetit.webp",
+      "bird-blackbird.webp",
+      "bird-european-goldfinch.webp",
+      "bird-woodpigeon.webp",
+      "bird-wren.webp"
+    ]
   }
 }

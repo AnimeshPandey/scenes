@@ -26,7 +26,7 @@ assert.strictEqual(log.v.length, 0);
 assert.ok(log.seen.bulbul && log.seen.myna, 'first sightings survive midnight');
 console.log('clock checks pass');
 
-// Staged Wave 1 3D asset integrity checks
+// Staged 3D asset integrity checks (Waves 1 through 4)
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -68,15 +68,9 @@ const BUDGETS_KB = {
   'tx-paper.webp': 30,
   'plants-atlas.webp': 150,
   'koi-atlas.webp': 150,
-  'bird-bulbul.webp': 30,
-  'bird-myna.webp': 30,
-  'bird-sparrow.webp': 30,
-  'bird-parakeet.webp': 30,
-  'bird-robin.webp': 30,
-  'bird-sunbird.webp': 30,
 };
 
-function checkWebP(file, expW, expH, needAlpha) {
+function checkWebP(file, expW, expH, needAlpha, maxKb) {
   const full = path.join(DIR_3D, file);
   assert.ok(fs.existsSync(full), 'missing ' + file);
   const buf = fs.readFileSync(full);
@@ -85,7 +79,8 @@ function checkWebP(file, expW, expH, needAlpha) {
   assert.strictEqual(info.h, expH, file + ' height');
   if (needAlpha) assert.ok(info.alpha, file + ' must carry an alpha channel');
   const kb = buf.length / 1024;
-  if (BUDGETS_KB[file]) assert.ok(kb <= BUDGETS_KB[file] + 0.05, `${file} exceeds ${BUDGETS_KB[file]} KB (${kb.toFixed(1)} KB)`);
+  const limit = maxKb || BUDGETS_KB[file];
+  if (limit) assert.ok(kb <= limit + 0.05, `${file} exceeds ${limit} KB (${kb.toFixed(1)} KB)`);
   return kb;
 }
 
@@ -113,10 +108,14 @@ checkRects(koiMeta.sprites, koiMeta.width, koiMeta.height, 'koi');
 assert.strictEqual(Object.keys(koiMeta.sprites).length, 8, 'expected 8 koi skins');
 
 const birdsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.birds.meta), 'utf8'));
-assert.strictEqual(Object.keys(birdsMeta.species).length, 6, 'expected 6 bird species');
-for (const [sp, spec] of Object.entries(birdsMeta.species)) {
-  checkWebP(spec.file, birdsMeta.atlasSize, birdsMeta.atlasSize, true);
+const birdEntries = Object.entries(birdsMeta.species);
+assert.strictEqual(birdEntries.length, 24, 'expected 24 bird species across Waves 1-4');
+const validRegions = new Set(['india', 'us', 'uk']);
+for (const [sp, spec] of birdEntries) {
+  checkWebP(spec.file, birdsMeta.atlasSize, birdsMeta.atlasSize, true, 30);
   checkRects(spec.parts, birdsMeta.atlasSize, birdsMeta.atlasSize, 'bird.' + sp);
+  assert.ok(validRegions.has(spec.region), `bird.${sp} invalid region: ${spec.region}`);
+  assert.ok(spec.wave && spec.sex && spec.season, `bird.${sp} missing wave/sex/season metadata`);
 }
 
 const catMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.cat.meta), 'utf8'));
@@ -125,6 +124,29 @@ const catFacesKb = checkWebP(catMeta.faces.file, catMeta.faces.width, catMeta.fa
 assert.ok(catFurKb + catFacesKb <= 60.05, `cat pair exceeds 60 KB (${(catFurKb + catFacesKb).toFixed(1)} KB)`);
 checkRects(catMeta.faces.sprites, catMeta.faces.width, catMeta.faces.height, 'cat.faces');
 
-const bundlerOut = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'build-3d-data-uris.mjs'), '--check'], { encoding: 'utf8' });
-assert.ok(bundlerOut.includes('17 WebPs') && bundlerOut.includes('4 JSON atlases'), 'unexpected bundler output: ' + bundlerOut);
-console.log('3D Wave 1 asset checks pass (17 WebPs, 4 atlases, data-URI bundler OK)');
+const seasonsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.seasons.meta), 'utf8'));
+const seasonEntries = Object.entries(seasonsMeta.seasons);
+assert.strictEqual(seasonEntries.length, 6, 'expected 6 seasonal prop atlases');
+for (const [season, spec] of seasonEntries) {
+  checkWebP(spec.file, spec.width, spec.height, true, 45);
+  checkRects(spec.sprites, spec.width, spec.height, 'season.' + season);
+}
+
+// Verify every file referenced by manifest.packs exists
+const packUnion = new Set();
+for (const [packName, files] of Object.entries(manifest.packs || {})) {
+  assert.ok(files.length > 0, `empty pack ${packName}`);
+  for (const f of files) {
+    assert.ok(fs.existsSync(path.join(DIR_3D, f)), `pack.${packName} missing ${f}`);
+    packUnion.add(f);
+  }
+}
+assert.strictEqual(packUnion.size, 41, 'expected 41 unique WebPs across all packs');
+
+const bundlerAll = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'build-3d-data-uris.mjs'), '--check'], { encoding: 'utf8' });
+assert.ok(bundlerAll.includes('41 WebPs') && bundlerAll.includes('5 JSON atlases'), 'unexpected full bundler output: ' + bundlerAll);
+
+const bundlerW1 = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'build-3d-data-uris.mjs'), '--pack=wave1', '--check'], { encoding: 'utf8' });
+assert.ok(bundlerW1.includes('17 WebPs') && bundlerW1.includes('5 JSON atlases'), 'unexpected wave1 bundler output: ' + bundlerW1);
+
+console.log('3D Waves 1-4 asset checks pass (41 WebPs, 5 atlases, full + wave1 data-URI bundler OK)');
