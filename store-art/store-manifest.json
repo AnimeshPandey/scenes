@@ -36,6 +36,54 @@
       "width": 1024,
       "height": 1024,
       "kb": 335.6
+    },
+    "steam-screenshot-1-pond-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 431.1,
+      "usage": "Steam Store Screenshot \u2014 Room 1: Garden Koi Pond"
+    },
+    "steam-screenshot-2-river-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 574.9,
+      "usage": "Steam Store Screenshot \u2014 Room 2: Mountain Stream"
+    },
+    "steam-screenshot-3-mountain-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 465.7,
+      "usage": "Steam Store Screenshot \u2014 Room 3: Alpine Lake + Aurora"
+    },
+    "steam-screenshot-4-reef-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 673.6,
+      "usage": "Steam Store Screenshot \u2014 Room 4: Coral Reef"
+    },
+    "steam-screenshot-5-zen-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 578.1,
+      "usage": "Steam Store Screenshot \u2014 Room 5: Japanese Zen Courtyard"
+    },
+    "steam-screenshot-6-tidepool-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 642.6,
+      "usage": "Steam Store Screenshot \u2014 Room 6: Coastal Tidepool"
+    },
+    "steam-screenshot-7-terrarium-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 633.6,
+      "usage": "Steam Store Screenshot \u2014 Room 7: Rainforest Terrarium"
+    },
+    "steam-screenshot-8-biolum-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 587.9,
+      "usage": "Steam Store Screenshot \u2014 Room 8: Bioluminescent Lagoon"
     }
   }
 }

@@ -104,6 +104,34 @@
       "faces": "pet-companions-faces.webp",
       "faceSprite": "red-panda",
       "wave": "12"
+    },
+    "river-otter": {
+      "fur": "pet-otter-fur.webp",
+      "furKb": 31.5,
+      "faces": "pet-extra-faces.webp",
+      "faceSprite": "river-otter",
+      "wave": "15"
+    },
+    "red-fox": {
+      "fur": "pet-fox-fur.webp",
+      "furKb": 36.7,
+      "faces": "pet-extra-faces.webp",
+      "faceSprite": "red-fox",
+      "wave": "15"
+    },
+    "golden-corgi": {
+      "fur": "pet-shiba-fur.webp",
+      "furKb": 35.9,
+      "faces": "pet-extra-faces.webp",
+      "faceSprite": "golden-corgi",
+      "wave": "15"
+    },
+    "snow-persian": {
+      "fur": "cat-ragdoll-fur.webp",
+      "furKb": 36.6,
+      "faces": "pet-extra-faces.webp",
+      "faceSprite": "snow-persian",
+      "wave": "15"
     }
   },
   "altFaces": {
@@ -215,6 +243,54 @@
         "v0": 0.056641,
         "u1": 0.980469,
         "v1": 0.443359
+      }
+    }
+  },
+  "extraFaces": {
+    "file": "pet-extra-faces.webp",
+    "width": 512,
+    "height": 512,
+    "kb": 41.5,
+    "sprites": {
+      "river-otter": {
+        "x": 10,
+        "y": 32,
+        "w": 236,
+        "h": 191,
+        "u0": 0.019531,
+        "v0": 0.564453,
+        "u1": 0.480469,
+        "v1": 0.9375
+      },
+      "red-fox": {
+        "x": 266,
+        "y": 17,
+        "w": 236,
+        "h": 221,
+        "u0": 0.519531,
+        "v0": 0.535156,
+        "u1": 0.980469,
+        "v1": 0.966797
+      },
+      "golden-corgi": {
+        "x": 12,
+        "y": 266,
+        "w": 231,
+        "h": 236,
+        "u0": 0.023438,
+        "v0": 0.019531,
+        "u1": 0.474609,
+        "v1": 0.480469
+      },
+      "snow-persian": {
+        "x": 266,
+        "y": 276,
+        "w": 236,
+        "h": 215,
+        "u0": 0.519531,
+        "v0": 0.041016,
+        "u1": 0.980469,
+        "v1": 0.460938
       }
     }
   }

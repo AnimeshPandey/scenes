@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generatedDate": "2026-12-29",
   "generator": "AI image generation",
   "colorSpace": "SRGBColorSpace",
@@ -26,7 +26,10 @@
     "fx-water-caustics": { "file": "fx-water-caustics.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "blending": "AdditiveBlending", "kb": 52.8, "pack": "motion-fx" },
     "fx-night-sky": { "file": "fx-night-sky.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 113.1, "pack": "motion-fx" },
     "tx-zen-gravel": { "file": "tx-zen-gravel.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 114.6, "pack": "room-zen" },
-    "tx-tatami-wood": { "file": "tx-tatami-wood.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 41.6, "pack": "room-zen" }
+    "tx-tatami-wood": { "file": "tx-tatami-wood.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 41.6, "pack": "room-zen" },
+    "tx-tidepool-rock": { "file": "tx-tidepool-rock.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 119.7, "pack": "room-tidepool" },
+    "tx-terrarium-moss": { "file": "tx-terrarium-moss.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 176.1, "pack": "room-terrarium" },
+    "tx-biolum-sand": { "file": "tx-biolum-sand.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 115.5, "pack": "room-biolum" }
   },
   "atlases": {
     "plants": {
@@ -50,6 +53,12 @@
     "fishExotic": {
       "image": "fish-exotic-atlas.webp",
       "meta": "fish-exotic-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": false
+    },
+    "fishTidepool": {
+      "image": "fish-tidepool-atlas.webp",
+      "meta": "fish-tidepool-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": false
     },
@@ -80,6 +89,12 @@
     "motionFx": {
       "image": "motion-fx-atlas.webp",
       "meta": "motion-fx-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "motionWeather": {
+      "image": "motion-weather-atlas.webp",
+      "meta": "motion-weather-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": true
     },
@@ -123,7 +138,13 @@
         "bird-fairywren.webp",
         "bird-cockatoo.webp",
         "bird-rosella.webp",
-        "bird-toucanet.webp"
+        "bird-toucanet.webp",
+        "bird-lilac-roller.webp",
+        "bird-bee-eater.webp",
+        "bird-quetzal.webp",
+        "bird-macaw.webp",
+        "bird-puffin.webp",
+        "bird-crane.webp"
       ]
     },
     "cat": {
@@ -140,7 +161,10 @@
         "cat-ragdoll-fur.webp",
         "pet-shiba-fur.webp",
         "pet-redpanda-fur.webp",
-        "pet-companions-faces.webp"
+        "pet-companions-faces.webp",
+        "pet-otter-fur.webp",
+        "pet-fox-fur.webp",
+        "pet-extra-faces.webp"
       ]
     },
     "seasons": {
@@ -177,6 +201,24 @@
     "roomZen": {
       "image": "room-zen-atlas.webp",
       "meta": "room-zen-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "roomTidepool": {
+      "image": "room-tidepool-atlas.webp",
+      "meta": "room-tidepool-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "roomTerrarium": {
+      "image": "room-terrarium-atlas.webp",
+      "meta": "room-terrarium-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "roomBiolum": {
+      "image": "room-biolum-atlas.webp",
+      "meta": "room-biolum-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": true
     },
@@ -292,6 +334,19 @@
       "tx-tatami-wood.webp",
       "room-zen-atlas.webp"
     ],
+    "room-tidepool": [
+      "tx-tidepool-rock.webp",
+      "room-tidepool-atlas.webp",
+      "fish-tidepool-atlas.webp"
+    ],
+    "room-terrarium": [
+      "tx-terrarium-moss.webp",
+      "room-terrarium-atlas.webp"
+    ],
+    "room-biolum": [
+      "tx-biolum-sand.webp",
+      "room-biolum-atlas.webp"
+    ],
     "planting": [
       "tx-soil-bed.webp",
       "planting-atlas.webp"
@@ -306,6 +361,7 @@
       "motion-fins-atlas.webp",
       "motion-cat-parts.webp",
       "motion-fx-atlas.webp",
+      "motion-weather-atlas.webp",
       "fx-water-caustics.webp",
       "fx-night-sky.webp"
     ],
@@ -325,6 +381,19 @@
       "pet-shiba-fur.webp",
       "pet-redpanda-fur.webp",
       "pet-companions-faces.webp"
+    ],
+    "wave14-global-birds": [
+      "bird-lilac-roller.webp",
+      "bird-bee-eater.webp",
+      "bird-quetzal.webp",
+      "bird-macaw.webp",
+      "bird-puffin.webp",
+      "bird-crane.webp"
+    ],
+    "wave15-companions": [
+      "pet-otter-fur.webp",
+      "pet-fox-fur.webp",
+      "pet-extra-faces.webp"
     ],
     "toys-ui": [
       "toys-atlas.webp",

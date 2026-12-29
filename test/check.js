@@ -26,7 +26,7 @@ assert.strictEqual(log.v.length, 0);
 assert.ok(log.seen.bulbul && log.seen.myna, 'first sightings survive midnight');
 console.log('clock checks pass');
 
-// Staged 3D asset integrity checks (Waves 1 through 13)
+// Staged 3D asset integrity checks (Waves 1 through 16)
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -82,19 +82,27 @@ const BUDGETS_KB = {
   'fx-night-sky.webp': 125,
   'tx-zen-gravel.webp': 125,
   'tx-tatami-wood.webp': 48,
+  'tx-tidepool-rock.webp': 125,
+  'tx-terrarium-moss.webp': 185,
+  'tx-biolum-sand.webp': 125,
   'plants-atlas.webp': 150,
   'koi-atlas.webp': 150,
   'fish-extra-atlas.webp': 150,
   'fish-exotic-atlas.webp': 150,
+  'fish-tidepool-atlas.webp': 70,
   'critters-atlas.webp': 45,
   'critters-nocturnal-atlas.webp': 48,
   'motion-fins-atlas.webp': 150,
   'motion-cat-parts.webp': 95,
   'motion-fx-atlas.webp': 98,
+  'motion-weather-atlas.webp': 65,
   'room-river-atlas.webp': 60,
   'room-mountain-atlas.webp': 60,
   'room-reef-atlas.webp': 180,
   'room-zen-atlas.webp': 98,
+  'room-tidepool-atlas.webp': 98,
+  'room-terrarium-atlas.webp': 98,
+  'room-biolum-atlas.webp': 98,
   'planting-atlas.webp': 150,
   'toys-atlas.webp': 95,
   'ui-icons-atlas.webp': 70,
@@ -124,28 +132,33 @@ function checkRects(sprites, w, h, label) {
   }
 }
 
-// 1. All 22 seamless textures (including caustics, night sky, Zen gravel & tatami wood)
+// 1. All 25 seamless textures (8 rooms + 4 theme papers + caustics + night sky + soil)
 const texEntries = Object.entries(manifest.textures);
-assert.strictEqual(texEntries.length, 22, 'expected 22 seamless textures');
+assert.strictEqual(texEntries.length, 25, 'expected 25 seamless textures');
 for (const [id, t] of texEntries) {
   checkWebP(t.file, t.width, t.height, false);
 }
 
-// 2. Single-image atlases (15 atlases)
+// 2. Single-image atlases (21 atlases)
 const singleAtlases = [
   ['plants', true, 50],
   ['koi', false, 8],
   ['fishExtra', false, 8],
   ['fishExotic', false, 6],
+  ['fishTidepool', false, 2],
   ['critters', true, 7],
   ['crittersNocturnal', true, 6],
   ['motionFins', true, 24],
   ['motionCatParts', true, 10],
   ['motionFx', true, 9],
+  ['motionWeather', true, 16],
   ['roomRiver', true, 12],
   ['roomMountain', true, 10],
   ['roomReef', true, 30],
   ['roomZen', true, 10],
+  ['roomTidepool', true, 12],
+  ['roomTerrarium', true, 9],
+  ['roomBiolum', true, 6],
   ['planting', true, 24],
   ['toys', true, 10],
   ['uiIcons', true, 16],
@@ -158,11 +171,11 @@ for (const [key, needAlpha, minSprites] of singleAtlases) {
   assert.ok(Object.keys(meta.sprites).length >= minSprites, `${key} expected >=${minSprites} sprites`);
 }
 
-// 3. All 36 bird species across Waves 1-11
+// 3. All 42 bird species across Waves 1-14b (all 6 habitable continents + coastal!)
 const birdsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.birds.meta), 'utf8'));
 const birdEntries = Object.entries(birdsMeta.species);
-assert.strictEqual(birdEntries.length, 36, 'expected 36 bird species across Waves 1-11');
-const validRegions = new Set(['india', 'us', 'uk', 'asia', 'australia', 'neotropics']);
+assert.strictEqual(birdEntries.length, 42, 'expected 42 bird species across Waves 1-14b');
+const validRegions = new Set(['india', 'us', 'uk', 'asia', 'australia', 'neotropics', 'africa', 'coastal']);
 for (const [sp, spec] of birdEntries) {
   const maxKb = sp === 'owl' ? 40 : 30;
   checkWebP(spec.file, birdsMeta.atlasSize, birdsMeta.atlasSize, true, maxKb);
@@ -171,13 +184,13 @@ for (const [sp, spec] of birdEntries) {
   assert.ok(spec.wave && spec.sex && spec.season, `bird.${sp} missing metadata`);
 }
 
-// 4. Companions (Wave 1 ginger + 4 Wave 5c cat coats + 4 Wave 12 companions = 9 total!)
+// 4. Companions (13 total across Waves 1, 5c, 12, and 15!)
 const catMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.cat.meta), 'utf8'));
 const catFurKb = checkWebP(catMeta.fur.file, catMeta.fur.width, catMeta.fur.height, false);
 const catFacesKb = checkWebP(catMeta.faces.file, catMeta.faces.width, catMeta.faces.height, true);
 assert.ok(catFurKb + catFacesKb <= 60.05, `cat pair exceeds 60 KB (${(catFurKb + catFacesKb).toFixed(1)} KB)`);
 checkRects(catMeta.faces.sprites, catMeta.faces.width, catMeta.faces.height, 'cat.faces');
-assert.strictEqual(Object.keys(catMeta.coats).length, 9, 'expected 9 resident companions');
+assert.strictEqual(Object.keys(catMeta.coats).length, 13, 'expected 13 resident companions');
 for (const [cid, cspec] of Object.entries(catMeta.coats)) {
   if (cid !== 'ginger-tabby') checkWebP(cspec.fur, 512, 512, false, 40);
 }
@@ -185,6 +198,8 @@ checkWebP(catMeta.altFaces.file, catMeta.altFaces.width, catMeta.altFaces.height
 checkRects(catMeta.altFaces.sprites, catMeta.altFaces.width, catMeta.altFaces.height, 'cat.altFaces');
 checkWebP(catMeta.companionFaces.file, catMeta.companionFaces.width, catMeta.companionFaces.height, true, 48);
 checkRects(catMeta.companionFaces.sprites, catMeta.companionFaces.width, catMeta.companionFaces.height, 'cat.companionFaces');
+checkWebP(catMeta.extraFaces.file, catMeta.extraFaces.width, catMeta.extraFaces.height, true, 45);
+checkRects(catMeta.extraFaces.sprites, catMeta.extraFaces.width, catMeta.extraFaces.height, 'cat.extraFaces');
 
 // 5. All 6 seasonal prop atlases
 const seasonsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.seasons.meta), 'utf8'));
@@ -195,7 +210,7 @@ for (const [season, spec] of seasonEntries) {
   checkRects(spec.sprites, spec.width, spec.height, 'season.' + season);
 }
 
-// 6. Pack index completeness (92 unique WebPs across 19 packs)
+// 6. Pack index completeness (109 unique WebPs across 24 packs)
 const packUnion = new Set();
 for (const [packName, files] of Object.entries(manifest.packs || {})) {
   assert.ok(files.length > 0, `empty pack ${packName}`);
@@ -204,32 +219,34 @@ for (const [packName, files] of Object.entries(manifest.packs || {})) {
     packUnion.add(f);
   }
 }
-assert.strictEqual(packUnion.size, 92, 'expected 92 unique WebPs across all packs');
+assert.strictEqual(packUnion.size, 109, 'expected 109 unique WebPs across all packs');
 
-// 7. Store art, raw archive & reusable tools presence
+// 7. Store art (15 files: 7 capsules + 8 room screenshots), raw archive (147 files) & reusable tools
 const storeManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'store-art', 'store-manifest.json'), 'utf8'));
-assert.strictEqual(Object.keys(storeManifest.assets).length, 7, 'expected 7 Steam/Workshop store art files');
+assert.strictEqual(Object.keys(storeManifest.assets).length, 15, 'expected 15 Steam/Workshop store art files');
 for (const fname of Object.keys(storeManifest.assets)) {
   assert.ok(fs.existsSync(path.join(ROOT, 'store-art', fname)), 'missing store-art/' + fname);
 }
 assert.ok(fs.existsSync(path.join(ROOT, 'raw-assets', 'wave1', 'style-anchor.jpg')), 'missing raw style-anchor.jpg');
 assert.ok(fs.existsSync(path.join(ROOT, 'raw-assets', 'wave10-13', 'style-anchor-night.jpg')), 'missing raw style-anchor-night.jpg');
-assert.ok(fs.existsSync(path.join(ROOT, 'tools', 'assets', 'pack_waves10_13.py')), 'missing pack_waves10_13.py');
+assert.ok(fs.existsSync(path.join(ROOT, 'raw-assets', 'wave14-16', 'style-anchor-blueprint.jpg')), 'missing raw style-anchor-blueprint.jpg');
+assert.ok(fs.existsSync(path.join(ROOT, 'raw-assets', 'wave14-16', 'style-anchor-linen.jpg')), 'missing raw style-anchor-linen.jpg');
+assert.ok(fs.existsSync(path.join(ROOT, 'tools', 'assets', 'pack_waves14_16.py')), 'missing pack_waves14_16.py');
 assert.ok(fs.existsSync(path.join(ROOT, 'tools', 'motion-preview.html')), 'missing tools/motion-preview.html');
 
-// 8. Data-URI bundler (both full 92-WebP bundle and lightweight Wave 1 bundle)
+// 8. Data-URI bundler (both full 109-WebP bundle and lightweight Wave 1 bundle)
 const bundlerAll = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-3d-data-uris.mjs'), '--check'], { encoding: 'utf8' });
-assert.ok(bundlerAll.includes('92 WebPs') && bundlerAll.includes('19 JSON atlases'), 'unexpected full bundler output: ' + bundlerAll);
+assert.ok(bundlerAll.includes('109 WebPs') && bundlerAll.includes('24 JSON atlases'), 'unexpected full bundler output: ' + bundlerAll);
 
 const bundlerW1 = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-3d-data-uris.mjs'), '--pack=wave1', '--check'], { encoding: 'utf8' });
-assert.ok(bundlerW1.includes('17 WebPs') && bundlerW1.includes('19 JSON atlases'), 'unexpected wave1 bundler output: ' + bundlerW1);
+assert.ok(bundlerW1.includes('17 WebPs') && bundlerW1.includes('24 JSON atlases'), 'unexpected wave1 bundler output: ' + bundlerW1);
 
-console.log('3D Waves 1-13 asset checks pass (92 WebPs, 19 JSON atlases, 7 store capsules, 121 raw originals & tools OK)');
+console.log('3D Waves 1-16 asset checks pass (109 WebPs, 24 JSON atlases, 15 store art files, 147 raw originals & tools OK)');
 
-// 9. Biological Motion & Kinematics Engine invariants (assets/3d/motion-rig.js)
+// 9. Biological Motion & Kinematics Engine invariants (assets/3d/motion-rig.js — all 8 solvers)
 const M = require('../assets/3d/motion-rig.js');
 
-// 9a. KoiSpineSolver: arc-length conservation, subcarangiform envelope (stiff head < tail whip), reducedMotion freeze
+// 9a. KoiSpineSolver: arc-length conservation, subcarangiform envelope, reducedMotion freeze
 assert.ok(M.KoiSpineSolver.envelope(0) < 0.05 && M.KoiSpineSolver.envelope(1) > 0.95, 'subcarangiform envelope invalid');
 const koi = new M.KoiSpineSolver({ x: 100, y: 100, length: 120, segments: 14 });
 koi.impulseStartle(0.9);
@@ -243,7 +260,7 @@ const frozenX = koi.x;
 koi.step(1 / 60, 1.0, true);
 assert.strictEqual(koi.x, frozenX, 'reducedMotion must freeze koi');
 
-// 9b. BirdMotionRig: shadow parallax strictly increases with altitude, parabolic hop lands cleanly, saccade bounded
+// 9b. BirdMotionRig: shadow parallax strictly increases with altitude, parabolic hop lands cleanly
 const bird = new M.BirdMotionRig({ mode: 'perched', x: 50, y: 50 });
 bird.step(1 / 60, { sunX: 0.6, sunY: 0.8 }, false);
 const lowShift = Math.hypot(bird.shadow.x - bird.x, bird.shadow.y - bird.y);
@@ -277,7 +294,7 @@ for (const kind of ['dragonfly', 'butterfly', 'frog', 'turtle', 'jellyfish']) {
   assert.ok(isFinite(cr.x) && isFinite(cr.y) && Math.hypot(cr.x - 20, cr.y - 20) > 1, `critter ${kind} did not move`);
 }
 
-// 9e. BotanicalWindField: spring pad displaces on impulse and settles smoothly, WaterCausticStepper wraps [0,1)
+// 9e. BotanicalWindField & WaterCausticStepper
 const wind = new M.BotanicalWindField();
 const pad = wind.addPad(100, 100, 40);
 wind.impulsePoint(80, 100, 120, 80);
@@ -285,7 +302,34 @@ for (let i = 0; i < 180; i++) wind.step(1 / 60, false);
 assert.ok(Math.hypot(pad.x - 100, pad.y - 100) < 12 && isFinite(pad.rot), 'spring pad unstable');
 
 const cs = new M.WaterCausticStepper();
-cs.step(10.0, 1.0, false); // Tests MAX_DT clamping too!
+cs.step(10.0, 1.0, false);
 assert.ok(cs.uA >= 0 && cs.uA < 1 && cs.intensity > 0.4, 'caustic stepper invalid');
 
-console.log('motion-rig biological kinematics checks pass');
+// 9f. WeatherParticleSystem (rain impacts, bubbles rising, snow/petals/autumn drift, reducedMotion freeze)
+for (const mode of ['rain', 'snow', 'petals', 'autumn', 'bubbles']) {
+  const wx = new M.WeatherParticleSystem({ mode, width: 800, height: 600, maxCount: 24 });
+  let totalImpacts = 0;
+  for (let i = 0; i < 90; i++) {
+    wx.step(1 / 60, wind, false);
+    totalImpacts += wx.impacts.length;
+  }
+  assert.ok(wx.particles.length > 0 && wx.particles.every((p) => isFinite(p.x) && isFinite(p.y)), `weather ${mode} non-finite`);
+  if (mode === 'rain') assert.ok(totalImpacts > 0, 'rain must emit water-surface ripple impacts');
+  const px0 = wx.particles[0].x;
+  wx.step(1 / 60, wind, true);
+  assert.strictEqual(wx.particles[0].x, px0, `weather ${mode} reducedMotion must freeze`);
+}
+
+// 9g. AnemonePulseRig (tidal swell breathing & reducedMotion neutral rest)
+const anem = new M.AnemonePulseRig({ freq: 2.0 });
+let maxS = 0, minS = 99;
+for (let i = 0; i < 180; i++) {
+  anem.step(1 / 60, 1.0, false);
+  maxS = Math.max(maxS, anem.scaleX);
+  minS = Math.min(minS, anem.scaleX);
+}
+assert.ok(maxS > 1.05 && minS < 0.95 && isFinite(anem.twist), 'anemone pulse amplitude invalid');
+anem.step(1 / 60, 1.0, true);
+assert.strictEqual(anem.scaleX, 1, 'anemone reducedMotion must rest at 1');
+
+console.log('motion-rig biological kinematics checks pass (all 8 solvers OK)');
