@@ -160,7 +160,39 @@
     return 0;
   }
 
+  function drawSprite(cx, b, now) {
+    var img = g.SceneSprites && g.SceneSprites.bird(b.sp);
+    if (!img) return false;
+    var S = spec(b.sp, b.sex), p = b.pose || {}, f = b.fx != null ? b.fx : (b.f || 1);
+    var fly = p.fly || 0, sy = p.sy || 1, sx = 1 / Math.sqrt(Math.max(.72, Math.min(1.35, sy)));
+    var breath = fly > .45 ? 0 : Math.sin((now || 0) / 420 + (b.seed || 0)) * .018;
+    var flap = fly > .08 ? Math.sin(p.flap || 0) : 0;
+    var h = b.s * S.size * (b.sp === 'sunbird' ? 1.72 : b.sp === 'sparrow' ? 1.55 : b.sp === 'parakeet' ? 1.85 : 1.68);
+    var w = h * (img.naturalWidth / Math.max(1, img.naturalHeight));
+    var style = g.SceneArt && g.SceneArt.style || 'plate';
+    var face = Math.abs(f) < .2 ? (f < 0 ? -1 : 1) : f;
+    cx.save();
+    cx.translate(b.x, b.y);
+    if (style === 'tone') cx.filter = 'sepia(.45) saturate(.78)';
+    else if (style === 'ink') cx.filter = 'grayscale(.55) contrast(1.12)';
+    if (!p.noShadow && fly < .72) {
+      cx.save(); cx.scale(1, .28);
+      var sh = cx.createRadialGradient(face * h * .04, h * .08, 0, face * h * .04, h * .08, h * .42);
+      sh.addColorStop(0, 'rgba(8,22,24,' + (.38 * (1 - fly / .72)).toFixed(3) + ')');
+      sh.addColorStop(1, 'rgba(8,22,24,0)');
+      cx.fillStyle = sh; cx.beginPath(); cx.arc(face * h * .04, h * .1, h * .42, 0, TAU); cx.fill();
+      cx.restore();
+    }
+    cx.scale(face * sx, sy * (1 + breath));
+    cx.rotate((p.bank || 0) * .35 * fly + (p.peck || 0) * .28 - (p.sing || 0) * .08);
+    if (fly > .08) cx.scale(1, 1 - Math.abs(flap) * .08);
+    cx.drawImage(img, -w * .52, -h * .92, w, h);
+    cx.restore();
+    return true;
+  }
+
   function draw(cx, b, now) {
+    if (drawSprite(cx, b, now)) return;
     var S = spec(b.sp, b.sex), p = b.pose || {}, f = b.f || 1;
     var fx = b.fx != null ? b.fx : f;
     // Clamp foreshortening away from zero only slightly so turns glide smoothly without collapsing

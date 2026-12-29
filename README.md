@@ -4,7 +4,7 @@ A living Indian courtyard pond garden for the browser and the desktop. Koi glide
 
 Live at **[scenes.anmshpndy.com](https://scenes.anmshpndy.com/)** — zero build step, zero runtime dependencies, WCAG 2.2 AA accessible, and packaged for Wallpaper Engine, Lively Wallpaper, and Plash.
 
-![Scenes daytime pond garden at 08:30 with swimming koi, Oriental magpie-robin on the guava branch, Purple sunbird hovering at the hibiscus shrub, terracotta birdbath, marigolds, jasmine, butterflies, damselfly, and sleeping ginger tabby](docs/screenshots/garden-day.png)
+![Scenes daytime pond garden at 08:30 with swimming koi, lily pads, corner rocks, visiting birds, and a ginger cat on its stone](docs/screenshots/garden-day.png)
 
 ---
 
@@ -51,9 +51,9 @@ Every bird is rendered through an articulated multi-part watercolor engine (`ass
 - **6 Garden Stamps**: Earnable milestones — *First Visitor*, *Koi Keeper*, *Cat Friend*, *Dawn Chorus*, *Diya Light*, and *Full Flock* — tracked with a crisp progress bar and gentle non-intrusive toast captions.
 
 ### 7. Three Visual Looks & Interactive Sky Preview
-![Look tab inside the Field Guide showing Plate, Tone, and Ink drawing styles, Live/Dawn/Day/Dusk/Night sky preview controls, and keyboard shortcuts](docs/screenshots/look-and-sky.png)
+![Look tab inside the Field Guide showing Natural, Tone, and Ink drawing styles, Live/Dawn/Day/Dusk/Night sky preview controls, and keyboard shortcuts](docs/screenshots/look-and-sky.png)
 
-- **Three cohesive looks**: Switch live between **Plate** (warm natural-history gouache), **Tone** (quiet archival sepia wash), and **Ink** (crisp woodblock linework) — saved across sessions and bound to keys `1`, `2`, and `3`.
+- **Three cohesive looks**: Switch live between **Natural** (warm natural-history gouache), **Tone** (quiet archival sepia wash), and **Ink** (crisp woodblock linework) — saved across sessions and bound to keys `1`, `2`, and `3`. The same looks sit in the top-right chips.
 - **Light & sky preview**: Preview **Live**, **Dawn**, **Day**, **Dusk**, or **Night** instantly from the **Look** tab without leaving your session.
 
 ### 8. Responsive Across Every Screen Size & Accessible by Default
@@ -61,7 +61,8 @@ Every bird is rendered through an articulated multi-part watercolor engine (`ass
   <img src="docs/screenshots/mobile-portrait.png" alt="Scenes responsive mobile portrait layout at 375x812 with rose-ringed parakeet, red-vented bulbul, common myna, koi, damselfly, butterflies, and sleeping cat clear of the bottom dock" width="320">
 </p>
 
-- **Zero-overlap adaptive layout**: Tested across `320×568` (small phones), `375×812` (phones), `768×1024` (tablets), and `1440×900+` (desktops & ultrawide displays). Bank proportions, flower density, cat stone placement, and floating dock stay balanced and collision-free on every screen.
+- **Pond controls**: Settings opens sliders for koi count, size, light, waves, and rain, plus Lilies and Petals toggles and Reset pond. A 25/5 focus timer, pond sound, and full screen sit with the look chips. Glide the pointer for rings, tap or double-tap to feed, and scroll to stir.
+- **Zero-overlap adaptive layout**: Checked at `390×844` and a wide desktop. On a phone the timer moves under the look chips, the cat and corner rocks sit above the dock, and Settings, Feed, Visitors, and Pause stay clear of each other.
 - **WCAG 2.2 AA accessible**: Verified with zero violations; features WAI-ARIA roving-tabindex tablist navigation (`ArrowLeft`/`ArrowRight`/`Home`/`End`), semantic `<dialog>` modal with `Escape` and backdrop dismiss, polite live-region announcements, high-contrast surfaces in both day and night palettes, and automatic `prefers-reduced-motion` support.
 
 ### 9. 10-Room 3D Biological Motion & Weather Studio (`tools/motion-preview.html`)
@@ -84,9 +85,11 @@ An interactive studio sandbox showcasing the upcoming 10-room 3D WebP atlas coll
 | `F` or `Enter` | Feed the koi |
 | `V` | Open or close the **Garden Field Guide** |
 | `P` | Pause or resume animation |
-| `1` / `2` / `3` | Switch look between **Plate**, **Tone**, and **Ink** |
+| `1` / `2` / `3` | Switch look between **Natural**, **Tone**, and **Ink** |
+| Double-tap water | Feed the koi again |
+| Scroll | Stir the pond |
 | `ArrowLeft` / `ArrowRight` / `Home` / `End` | Navigate Field Guide tabs |
-| `Escape` | Close Field Guide |
+| `Escape` | Close Field Guide or Settings |
 
 ---
 

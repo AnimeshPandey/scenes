@@ -20,7 +20,43 @@
   }
 
   // c: x, y (where the loaf meets the stone), s (loaf length), f (facing), and the eased pose.
+  function drawSprite(cx, c, now, night, diyaGlow) {
+    var pose = c.pet > .35 ? 'happy' : c.dab > .15 ? 'dab' : (c.mode === 'awake' || c.eyes > .55) ? 'curious' : 'sleep';
+    var img = g.SceneSprites && g.SceneSprites.cat(pose);
+    if (!img) return null;
+    var s = c.s, f = c.f || -1, pet = Math.max(0, c.pet || 0);
+    var br = 1 + Math.sin((now || 0) / (c.mode === 'sleep' ? 1400 : 900)) * (c.mode === 'sleep' ? .018 : .012);
+    var purr = pet > 0 ? Math.sin(Math.min(1, pet / 2.4) * Math.PI) : 0;
+    var h = s * (pose === 'sleep' ? 1.05 : pose === 'dab' ? 1.12 : 1.28) * (1 + purr * .04);
+    var w = h * (img.naturalWidth / Math.max(1, img.naturalHeight));
+    var style = g.SceneArt && g.SceneArt.style || 'plate';
+    cx.save();
+    cx.translate(c.x, c.y);
+    if (style === 'tone') cx.filter = 'sepia(.42) saturate(.8)';
+    else if (style === 'ink') cx.filter = 'grayscale(.5) contrast(1.1)';
+    cx.save(); cx.scale(1, .3);
+    var sh = cx.createRadialGradient(0, s * .04, 0, 0, s * .04, s * .62);
+    sh.addColorStop(0, 'rgba(6,18,20,.46)'); sh.addColorStop(1, 'rgba(6,18,20,0)');
+    cx.fillStyle = sh; cx.beginPath(); cx.arc(0, s * .06, s * .62, 0, TAU); cx.fill();
+    cx.restore();
+    cx.scale(f * (1 / Math.sqrt(br)), br);
+    cx.rotate((c.yaw || 0) * .04);
+    if (night > .45 && diyaGlow > 0) {
+      cx.save(); cx.globalCompositeOperation = 'lighter';
+      var rim = cx.createRadialGradient(-f * s * .2, -s * .35, s * .1, 0, -s * .2, s * .9);
+      rim.addColorStop(0, 'rgba(255,168,72,' + (.16 * diyaGlow).toFixed(3) + ')');
+      rim.addColorStop(1, 'rgba(255,168,72,0)');
+      cx.fillStyle = rim; cx.fillRect(-s, -s * 1.4, s * 2, s * 1.6);
+      cx.restore();
+    }
+    cx.drawImage(img, -w * .5, -h * .92, w, h);
+    cx.restore();
+    return [c.x + f * s * .12, c.y - h * .72];
+  }
+
   function draw(cx, c, now, night, diyaGlow) {
+    var painted = drawSprite(cx, c, now, night, diyaGlow);
+    if (painted) return painted;
     var s = c.s, f = c.f, d = c.down || 0, pet = Math.max(0, c.pet || 0);
     var brWave = breath((now || 0) / (3600 + d * 1400));
     var br = 1 + brWave * .022 * (1 + d * .65);
