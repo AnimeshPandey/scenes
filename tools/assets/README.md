@@ -30,8 +30,14 @@ python3 tools/assets/pack_waves1_4.py
 # Re-pack Waves 5–9 from raw-assets/wave5-9/ into assets/3d/ and store-art/
 python3 tools/assets/pack_waves5_9.py
 
-# Validate every WebP header, dimensions, alpha channel, size budget, UV rect, and pack union
+# Re-pack Waves 10–13 (motion/FX, global/nocturnal wildlife, companions, Zen room, toys & UI)
+python3 tools/assets/pack_waves10_13.py
+
+# Validate every WebP header, dimensions, alpha channel, size budget, UV rect, pack union, and motion-rig physics invariants
 node test/check.js
+
+# Visually inspect biological animations live in any local static server
+python3 -m http.server 8000  # open http://localhost:8000/tools/motion-preview.html
 
 # Build a file://-safe data-URI bundle for Wallpaper Engine / Lively
 node scripts/build-3d-data-uris.mjs --pack=wave1 build/scenes-3d-assets.js

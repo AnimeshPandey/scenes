@@ -154,13 +154,13 @@ def main() -> None:
     # 4. Wave 1 + Waves 2-4 birds (24 species; run pack_waves5_9.py afterward for all 30)
     birds_meta = {"atlasSize": 512, "species": {}}
     for sp, mode, meta in WAVE1_BIRDS:
-        _, entry = pack_bird_sheet(RAW_W1 / f"bird-{sp}.jpg", OUT_3D / f"bird-{sp}.webp", mode, meta)
-        birds_meta["species"][sp] = entry
-        print(f"  [bird] bird-{sp}.webp -> {entry['kb']:.1f} KB")
+        _, parts_meta, sz = pack_bird_sheet(RAW_W1 / f"bird-{sp}.jpg", mode, OUT_3D / f"bird-{sp}.webp", budget_kb=30)
+        birds_meta["species"][sp] = {"file": f"bird-{sp}.webp", **meta, "kb": round(sz / 1024, 1), "parts": parts_meta}
+        print(f"  [bird] bird-{sp}.webp -> {sz / 1024:.1f} KB")
     for sp, mode, meta in WAVE2_4_BIRDS:
-        _, entry = pack_bird_sheet(RAW_W24 / f"bird-{sp}.jpg", OUT_3D / f"bird-{sp}.webp", mode, meta)
-        birds_meta["species"][sp] = entry
-        print(f"  [bird] bird-{sp}.webp -> {entry['kb']:.1f} KB")
+        _, parts_meta, sz = pack_bird_sheet(RAW_W24 / f"bird-{sp}.jpg", mode, OUT_3D / f"bird-{sp}.webp", budget_kb=30)
+        birds_meta["species"][sp] = {"file": f"bird-{sp}.webp", **meta, "kb": round(sz / 1024, 1), "parts": parts_meta}
+        print(f"  [bird] bird-{sp}.webp -> {sz / 1024:.1f} KB")
     (OUT_3D / "birds-atlas.json").write_text(json.dumps(birds_meta, indent=2) + "\n")
 
     # 5. Wave 1 ginger cat
