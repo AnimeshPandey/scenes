@@ -1,8 +1,9 @@
 {
-  "version": 3,
+  "version": 4,
   "generatedDate": "2026-12-29",
   "generator": "AI image generation",
   "colorSpace": "SRGBColorSpace",
+  "motionRig": "motion-rig.js",
   "textures": {
     "tx-floor": { "file": "tx-floor.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 92.1, "pack": "wave1" },
     "tx-stone": { "file": "tx-stone.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 34.0, "pack": "wave1" },
@@ -21,7 +22,11 @@
     "tx-theme-woodblock": { "file": "tx-theme-woodblock.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 15.0, "pack": "themes" },
     "tx-theme-linen": { "file": "tx-theme-linen.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 14.0, "pack": "themes" },
     "tx-theme-blueprint": { "file": "tx-theme-blueprint.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 25.3, "pack": "themes" },
-    "tx-theme-papercut": { "file": "tx-theme-papercut.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 19.7, "pack": "themes" }
+    "tx-theme-papercut": { "file": "tx-theme-papercut.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 19.7, "pack": "themes" },
+    "fx-water-caustics": { "file": "fx-water-caustics.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "blending": "AdditiveBlending", "kb": 52.8, "pack": "motion-fx" },
+    "fx-night-sky": { "file": "fx-night-sky.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 113.1, "pack": "motion-fx" },
+    "tx-zen-gravel": { "file": "tx-zen-gravel.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 114.6, "pack": "room-zen" },
+    "tx-tatami-wood": { "file": "tx-tatami-wood.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 41.6, "pack": "room-zen" }
   },
   "atlases": {
     "plants": {
@@ -42,9 +47,39 @@
       "wrap": "ClampToEdgeWrapping",
       "alpha": false
     },
+    "fishExotic": {
+      "image": "fish-exotic-atlas.webp",
+      "meta": "fish-exotic-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": false
+    },
     "critters": {
       "image": "critters-atlas.webp",
       "meta": "critters-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "crittersNocturnal": {
+      "image": "critters-nocturnal-atlas.webp",
+      "meta": "critters-nocturnal-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "motionFins": {
+      "image": "motion-fins-atlas.webp",
+      "meta": "motion-fins-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "motionCatParts": {
+      "image": "motion-cat-parts.webp",
+      "meta": "motion-cat-parts.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "motionFx": {
+      "image": "motion-fx-atlas.webp",
+      "meta": "motion-fx-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": true
     },
@@ -82,7 +117,13 @@
         "bird-japanese-tit.webp",
         "bird-azure-magpie.webp",
         "bird-hoopoe.webp",
-        "bird-barbet.webp"
+        "bird-barbet.webp",
+        "bird-owl.webp",
+        "bird-kookaburra.webp",
+        "bird-fairywren.webp",
+        "bird-cockatoo.webp",
+        "bird-rosella.webp",
+        "bird-toucanet.webp"
       ]
     },
     "cat": {
@@ -94,7 +135,12 @@
         "cat-tuxedo-fur.webp",
         "cat-siamese-fur.webp",
         "cat-grey-tabby-fur.webp",
-        "cat-alt-faces.webp"
+        "cat-alt-faces.webp",
+        "cat-tortie-fur.webp",
+        "cat-ragdoll-fur.webp",
+        "pet-shiba-fur.webp",
+        "pet-redpanda-fur.webp",
+        "pet-companions-faces.webp"
       ]
     },
     "seasons": {
@@ -128,9 +174,27 @@
       "wrap": "ClampToEdgeWrapping",
       "alpha": true
     },
+    "roomZen": {
+      "image": "room-zen-atlas.webp",
+      "meta": "room-zen-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
     "planting": {
       "image": "planting-atlas.webp",
       "meta": "planting-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "toys": {
+      "image": "toys-atlas.webp",
+      "meta": "toys-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "uiIcons": {
+      "image": "ui-icons-atlas.webp",
+      "meta": "ui-icons-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": true
     }
@@ -223,6 +287,11 @@
       "tx-reef-sand.webp",
       "room-reef-atlas.webp"
     ],
+    "room-zen": [
+      "tx-zen-gravel.webp",
+      "tx-tatami-wood.webp",
+      "room-zen-atlas.webp"
+    ],
     "planting": [
       "tx-soil-bed.webp",
       "planting-atlas.webp"
@@ -232,6 +301,34 @@
       "tx-theme-linen.webp",
       "tx-theme-blueprint.webp",
       "tx-theme-papercut.webp"
+    ],
+    "motion-fx": [
+      "motion-fins-atlas.webp",
+      "motion-cat-parts.webp",
+      "motion-fx-atlas.webp",
+      "fx-water-caustics.webp",
+      "fx-night-sky.webp"
+    ],
+    "wave11-global-night": [
+      "bird-owl.webp",
+      "bird-kookaburra.webp",
+      "bird-fairywren.webp",
+      "bird-cockatoo.webp",
+      "bird-rosella.webp",
+      "bird-toucanet.webp",
+      "critters-nocturnal-atlas.webp"
+    ],
+    "wave12-fish-companions": [
+      "fish-exotic-atlas.webp",
+      "cat-tortie-fur.webp",
+      "cat-ragdoll-fur.webp",
+      "pet-shiba-fur.webp",
+      "pet-redpanda-fur.webp",
+      "pet-companions-faces.webp"
+    ],
+    "toys-ui": [
+      "toys-atlas.webp",
+      "ui-icons-atlas.webp"
     ]
   }
 }

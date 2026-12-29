@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes 3D — Live Biological Motion &amp; Animation Testbench</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #141a1d; color: #e8ece9; font: 13px/1.45 system-ui, -apple-system, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  .hud {
+    position: fixed; top: 12px; left: 12px; z-index: 10;
+    background: rgba(18, 25, 29, 0.84); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+    padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .hud strong { font-weight: 600; color: #f6e7c1; margin-right: 6px; }
+  .hud button {
+    background: rgba(255,255,255,0.1); color: #eef3f0; border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit;
+  }
+  .hud button:hover { background: rgba(255,255,255,0.18); }
+  .hud button.active { background: #2c6e6a; border-color: #6cc4ba; }
+  .stats {
+    position: fixed; bottom: 12px; left: 12px; z-index: 10;
+    background: rgba(18, 25, 29, 0.78); border-radius: 8px; padding: 6px 10px;
+    font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: #b9d2cd;
+  }
+</style>
+</head>
+<body>
+<div class="hud">
+  <strong>Scenes Motion Testbench</strong>
+  <button id="btn-day" class="active">Day Pond</button>
+  <button id="btn-night">Night + Fireflies</button>
+  <button id="btn-paw">Cat Paw Strike</button>
+  <button id="btn-hop">Bird Hop</button>
+  <button id="btn-startle">Tap / Startle</button>
+  <button id="btn-reduced">Reduced Motion</button>
+</div>
+<div class="stats" id="stats">Loading WebP atlases...</div>
+<canvas id="stage"></canvas>
+
+<script src="../assets/3d/motion-rig.js"></script>
+<script>
+(async function () {
+  const M = window.SCENES_MOTION;
+  const cv = document.getElementById('stage');
+  const ctx = cv.getContext('2d');
+  const stats = document.getElementById('stats');
+  let W = 1280, H = 760, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let nightMode = false, reducedMotion = false;
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const BASE = '../assets/3d/';
+  const loadImg = (name) => new Promise((res, rej) => {
+    const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = BASE + name;
+  });
+  const loadJson = (name) => fetch(BASE + name).then((r) => r.json());
+
+  const [
+    txFloor, txCaustics, txNight,
+    imgPlants, metaPlants,
+    imgKoi, metaKoi,
+    imgFins, metaFins,
+    imgCatFur, imgCatFaces, metaCat, imgCatParts, metaCatParts,
+    imgFx, metaFx,
+    imgKingfisher, imgBulbul, metaBirds,
+    imgCritters, metaCritters,
+    imgReef, metaReef,
+  ] = await Promise.all([
+    loadImg('tx-floor.webp'), loadImg('fx-water-caustics.webp'), loadImg('fx-night-sky.webp'),
+    loadImg('plants-atlas.webp'), loadJson('plants-atlas.json'),
+    loadImg('koi-atlas.webp'), loadJson('koi-atlas.json'),
+    loadImg('motion-fins-atlas.webp'), loadJson('motion-fins-atlas.json'),
+    loadImg('cat-calico-fur.webp'), loadImg('cat-alt-faces.webp'), loadJson('cat-atlas.json'),
+    loadImg('motion-cat-parts.webp'), loadJson('motion-cat-parts.json'),
+    loadImg('motion-fx-atlas.webp'), loadJson('motion-fx-atlas.json'),
+    loadImg('bird-kingfisher.webp'), loadImg('bird-bulbul.webp'), loadJson('birds-atlas.json'),
+    loadImg('critters-atlas.webp'), loadJson('critters-atlas.json'),
+    loadImg('room-reef-atlas.webp'), loadJson('room-reef-atlas.json'),
+  ]);
+
+  // Cache tileable CanvasPatterns once outside frame() for locked 60 FPS
+  const patFloor = ctx.createPattern(txFloor, 'repeat');
+  const patNight = ctx.createPattern(txNight, 'repeat');
+  const patC = ctx.createPattern(txCaustics, 'repeat');
+
+  function drawSprite(img, rect, x, y, w, h, rot, alpha, ax, ay) {
+    if (!rect) return;
+    ctx.save();
+    ctx.globalAlpha = alpha !== undefined ? alpha : 1;
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    const ox = (ax !== undefined ? ax : 0.5) * w;
+    const oy = (ay !== undefined ? ay : 0.5) * h;
+    ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h, -ox, -oy, w, h);
+    ctx.restore();
+  }
+
+  // Instantiate all biological motion rigs
+  const kois = [
+    { rig: new M.KoiSpineSolver({ x: W * 0.35, y: H * 0.45, length: 145, baseSpeed: 56, palette: 'pearl', burstOffset: 0 }), skin: 'kohaku' },
+    { rig: new M.KoiSpineSolver({ x: W * 0.62, y: H * 0.56, length: 132, baseSpeed: 50, palette: 'gold', burstOffset: 1.4, heading: 2.3 }), skin: 'ogon' },
+    { rig: new M.KoiSpineSolver({ x: W * 0.48, y: H * 0.32, length: 120, baseSpeed: 48, palette: 'sumi', burstOffset: 2.2, heading: -1.1 }), skin: 'showa' },
+  ];
+
+  const birdFly = new M.BirdMotionRig({ species: 'kingfisher', mode: 'flying', x: W * 0.25, y: H * 0.35, altitude: 0.78 });
+  const birdPerch = new M.BirdMotionRig({ species: 'bulbul', mode: 'perched', x: W * 0.78, y: H * 0.74, heading: -2.2 });
+  const cat = new M.CompanionRig({ coat: 'ginger-tabby', state: 'watching' });
+  const catPos = { x: W * 0.20, y: H * 0.76 };
+
+  const dragonfly = new M.CritterMotionRig({ kind: 'dragonfly', x: W * 0.55, y: H * 0.28 });
+  const butterfly = new M.CritterMotionRig({ kind: 'butterfly', x: W * 0.68, y: H * 0.44 });
+  const frog = new M.CritterMotionRig({ kind: 'frog', x: W * 0.44, y: H * 0.68, heading: -0.7 });
+  const turtle = new M.CritterMotionRig({ kind: 'turtle', x: W * 0.30, y: H * 0.25, heading: 0.35 });
+  const jellyfish = new M.CritterMotionRig({ kind: 'jellyfish', x: W * 0.82, y: H * 0.32, heading: 2.6 });
+
+  const wind = new M.BotanicalWindField();
+  const padKeys = Object.keys(metaPlants.sprites).filter((k) => k.startsWith('pad-'));
+  const padAnchors = [
+    [W * 0.28, H * 0.52, 54], [W * 0.42, H * 0.72, 48], [W * 0.66, H * 0.32, 52],
+    [W * 0.76, H * 0.54, 46], [W * 0.52, H * 0.20, 44],
+  ];
+  const pads = padAnchors.map((a, idx) => ({
+    sim: wind.addPad(a[0], a[1], a[2]),
+    sprite: metaPlants.sprites[padKeys[idx % padKeys.length]],
+  }));
+
+  const caustics = new M.WaterCausticStepper();
+  const ripples = [];
+
+  function spawnRipple(x, y, maxR) {
+    ripples.push({ x, y, r: 10, maxR: maxR || 110, life: 1.0 });
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    const x = e.clientX, y = e.clientY;
+    spawnRipple(x, y, 130);
+    wind.impulsePoint(x, y, 180, 95);
+    kois.forEach((k) => k.rig.impulseStartle(0.8));
+    cat.triggerEarTwitch(x < catPos.x ? 'left' : 'right');
+  });
+
+  document.getElementById('btn-day').onclick = (e) => {
+    nightMode = false; e.target.classList.add('active'); document.getElementById('btn-night').classList.remove('active');
+  };
+  document.getElementById('btn-night').onclick = (e) => {
+    nightMode = true; e.target.classList.add('active'); document.getElementById('btn-day').classList.remove('active');
+  };
+  document.getElementById('btn-paw').onclick = () => {
+    cat.triggerPawStrike();
+    setTimeout(() => spawnRipple(catPos.x + 86, catPos.y - 34, 88), 320);
+  };
+  document.getElementById('btn-hop').onclick = () => {
+    const tx = W * (0.70 + Math.random() * 0.16), ty = H * (0.64 + Math.random() * 0.16);
+    birdPerch.startHop(tx, ty, 0.24);
+  };
+  document.getElementById('btn-startle').onclick = () => {
+    spawnRipple(W * 0.5, H * 0.5, 160);
+    wind.impulsePoint(W * 0.5, H * 0.5, 240, 120);
+    kois.forEach((k) => k.rig.impulseStartle(1.0));
+  };
+  document.getElementById('btn-reduced').onclick = (e) => {
+    reducedMotion = !reducedMotion; e.target.classList.toggle('active', reducedMotion);
+  };
+
+  function steerInsideBounds(rig, margin) {
+    const cx = W * 0.5, cy = H * 0.5;
+    if (rig.x < margin || rig.x > W - margin || rig.y < margin || rig.y > H - margin) {
+      const want = Math.atan2(cy - rig.y, cx - rig.x);
+      let diff = want - rig.heading;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      return diff * 1.6;
+    }
+    return Math.sin(performance.now() * 0.0007 + rig.length * 0.1) * 0.35;
+  }
+
+  function drawKoi(k) {
+    const rig = k.rig;
+    const pose = rig.pose;
+    const skin = metaKoi.sprites[k.skin];
+    const pal = rig.palette;
+    const finPec = metaFins.sprites[`fin-${pal}-pectoral-1`];
+    const finCaud = metaFins.sprites[`fin-${pal}-caudal`];
+    const shFish = metaFins.sprites['shadow-fish'];
+
+    // Soft underwater shadow offset
+    const mid = pose[Math.floor(pose.length * 0.4)];
+    drawSprite(imgFins, shFish, mid.x + 14, mid.y + 18, rig.length * 1.05, rig.length * 0.38, rig.heading, 0.32);
+
+    // Articulated pectoral fins at segment 3
+    const p3 = pose[3];
+    const bodyAngle = Math.atan2(pose[2].y - pose[4].y, pose[2].x - pose[4].x);
+    drawSprite(imgFins, finPec, p3.x + p3.nx * 10, p3.y + p3.ny * 10, 34, 28, bodyAngle + Math.PI * 0.5 + rig.pectoralAngleL, 0.85, 0.15, 0.7);
+    ctx.save();
+    ctx.translate(p3.x - p3.nx * 10, p3.y - p3.ny * 10);
+    ctx.rotate(bodyAngle - Math.PI * 0.5 - rig.pectoralAngleR);
+    ctx.scale(1, -1);
+    drawSprite(imgFins, finPec, 0, 0, 34, 28, 0, 0.85, 0.15, 0.7);
+    ctx.restore();
+
+    // Articulated forked caudal fin at last segment with spring phase lag
+    const tail = pose[pose.length - 1];
+    const prev = pose[pose.length - 2];
+    const tailHeading = Math.atan2(tail.y - prev.y, tail.x - prev.x);
+    drawSprite(imgFins, finCaud, tail.x, tail.y, 44, 34, tailHeading + rig.caudalAngle, 0.9, 0.1, 0.5);
+
+    // Spine-warped dorsal body segments mapped from koi-atlas.webp
+    const maxW = rig.length * 0.24;
+    for (let i = 0; i < pose.length - 1; i++) {
+      const a = pose[i], b = pose[i + 1];
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const segW = Math.hypot(b.x - a.x, b.y - a.y) + 3;
+      const bw = Math.max(4, maxW * a.width);
+      const sx = skin.x + (i / (pose.length - 1)) * skin.w;
+      const sw = Math.max(2, skin.w / (pose.length - 1));
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.ellipse(segW * 0.5, 0, segW * 0.72, bw * 0.55, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(imgKoi, sx, skin.y, sw, skin.h, -segW * 0.25, -bw * 0.6, segW * 1.5, bw * 1.2);
+      ctx.restore();
+    }
+  }
+
+  function drawBird(rig, img, specKey) {
+    const sp = metaBirds.species[specKey];
+    const sh = rig.mode === 'flying' ? metaFins.sprites['shadow-bird-glide'] : metaFins.sprites['shadow-bird-perch'];
+    const baseSize = 72;
+    const altScale = 1 + rig.altitude * 0.34;
+    // Altitude-coupled ground shadow parallax
+    drawSprite(imgFins, sh, rig.shadow.x, rig.shadow.y, baseSize * 1.15 * rig.shadow.scale, baseSize * 1.0 * rig.shadow.scale, rig.heading + Math.PI * 0.5, rig.shadow.opacity);
+
+    ctx.save();
+    ctx.translate(rig.x, rig.y);
+    ctx.rotate(rig.heading + Math.PI * 0.5 + rig.bankRoll * 0.35);
+    ctx.scale(altScale, altScale);
+
+    // Tail fan
+    const tailScale = 0.65 + rig.tailFan * 0.55;
+    drawSprite(img, sp.parts.tail, 0, 18, 28 * tailScale, 32, rig.tailFlick * 0.25, 1, 0.5, 0.1);
+
+    // Left & right articulated wings when spread/flapping
+    if (rig.wingSpread > 0.05) {
+      const flapScaleX = rig.wingSpread * (0.78 + 0.24 * Math.cos(rig.wingFlap * 1.2));
+      const wingRot = -0.25 + rig.wingFlap * 0.22;
+      drawSprite(img, sp.parts.wing, 6, -4, 48 * flapScaleX, 42, wingRot, 0.98, 0.06, 0.35);
+      ctx.save();
+      ctx.scale(-1, 1);
+      drawSprite(img, sp.parts.wing, 6, -4, 48 * flapScaleX, 42, wingRot, 0.98, 0.06, 0.35);
+      ctx.restore();
+    }
+
+    // Body + saccadic head yaw subtle twist
+    drawSprite(img, sp.parts.body, 0, 0, 38, 66, rig.headYaw * 0.32, 1, 0.5, 0.45);
+    ctx.restore();
+  }
+
+  function drawCat() {
+    const sh = metaFins.sprites['shadow-cat-curl'];
+    const pawRect = metaCatParts.sprites['paw-calico'];
+    const tailRect = metaCatParts.sprites['tail-calico'];
+    const faceRect = metaCat.altFaces.sprites.calico;
+
+    drawSprite(imgFins, sh, catPos.x + 8, catPos.y + 12, 134, 128, 0, 0.38);
+
+    // Articulated reaching paw when pawing at koi
+    if (cat.pawReach > 0.02) {
+      const reach = cat.pawReach * 58;
+      drawSprite(imgCatParts, pawRect, catPos.x + 26 + reach * 0.85, catPos.y - 16 - reach * 0.35, 34, 72, 1.15, 1, 0.5, 0.9);
+    }
+
+    // Spring-lagged wagging painted tail
+    const tailSwing = cat.tailAngles[cat.tailAngles.length - 1] * 1.4;
+    drawSprite(imgCatParts, tailRect, catPos.x - 42, catPos.y + 12, 34, 76, -1.75 + tailSwing, 1, 0.5, 0.9);
+
+    // Curled breathing torso textured with cat-fur.webp
+    ctx.save();
+    ctx.translate(catPos.x, catPos.y);
+    ctx.scale(cat.breathScale, cat.breathScale * cat.crouchScale);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 48, 42, -0.2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(imgCatFur, -56, -56, 112, 112);
+    ctx.restore();
+
+    // Head with smooth look tracking + ear twitch subtle roll
+    const twitchRot = (cat.earTwitchR - cat.earTwitchL) * 0.14;
+    drawSprite(imgCatFaces, faceRect, catPos.x + 26, catPos.y - 14, 52, 52, cat.headYaw * 0.45 + twitchRot, 1, 0.5, 0.5);
+  }
+
+  let last = performance.now();
+  let frames = 0, fps = 60, fpsClock = 0;
+
+  function frame(now) {
+    const dt = (now - last) / 1000;
+    last = now;
+    frames++; fpsClock += dt;
+    if (fpsClock >= 0.5) { fps = Math.round(frames / fpsClock); frames = 0; fpsClock = 0; }
+
+    // 1. Step all motion solvers
+    wind.step(dt, reducedMotion);
+    caustics.step(dt, nightMode ? 0.15 : 1.0, reducedMotion);
+
+    kois.forEach((k) => {
+      const steer = steerInsideBounds(k.rig, 90);
+      k.rig.step(dt, steer, reducedMotion);
+      wind.impulsePoint(k.rig.x, k.rig.y, 70, 8);
+    });
+
+    birdFly.step(dt, { steer: steerInsideBounds(birdFly, 110) * 0.7 + 0.25 }, reducedMotion);
+    birdPerch.step(dt, {}, reducedMotion);
+    const lookAng = Math.atan2(kois[0].rig.y - catPos.y, kois[0].rig.x - catPos.x);
+    cat.step(dt, lookAng * 0.3, reducedMotion);
+
+    dragonfly.step(dt, steerInsideBounds(dragonfly, 80) * 0.9, reducedMotion);
+    butterfly.step(dt, steerInsideBounds(butterfly, 80) * 0.8, reducedMotion);
+    frog.step(dt, steerInsideBounds(frog, 100) * 0.6, reducedMotion);
+    turtle.step(dt, steerInsideBounds(turtle, 90) * 0.5, reducedMotion);
+    jellyfish.step(dt, steerInsideBounds(jellyfish, 90) * 0.5, reducedMotion);
+
+    // 2. Render pond floor + water tint + dual-layer counter-scrolling caustics
+    ctx.fillStyle = patFloor;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = nightMode ? 'rgba(9, 22, 42, 0.74)' : 'rgba(18, 86, 98, 0.34)';
+    ctx.fillRect(0, 0, W, H);
+
+    if (nightMode) {
+      ctx.save();
+      ctx.globalAlpha = 0.52;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = patNight;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Dual-layer additive scrolling caustics
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = caustics.intensity * 0.5;
+    ctx.fillStyle = patC;
+    ctx.save(); ctx.translate(caustics.uA * 512, caustics.vA * 512); ctx.fillRect(-512, -512, W + 1024, H + 1024); ctx.restore();
+    ctx.save(); ctx.translate(caustics.uB * 512, caustics.vB * 512); ctx.fillRect(-512, -512, W + 1024, H + 1024); ctx.restore();
+    ctx.restore();
+
+    // 3. Underwater creatures: turtle, jellyfish, koi
+    const turtSpr = metaCritters.sprites['turtle-1'] || Object.values(metaCritters.sprites).find((s) => s.group === 'turtle') || Object.values(metaCritters.sprites)[0];
+    drawSprite(imgCritters, turtSpr, turtle.x, turtle.y, 58, 66, turtle.heading + Math.PI * 0.5 + turtle.limbExtend * 0.08, 0.92);
+
+    const jellySpr = Object.values(metaReef.sprites).find((s) => s.group === 'jellyfish') || Object.values(metaReef.sprites)[0];
+    const tentSpr = metaFins.sprites['jelly-tentacle-1'];
+    if (jellyfish.tentacles.length > 2) {
+      const tTail = jellyfish.tentacles[jellyfish.tentacles.length - 1];
+      const tAng = Math.atan2(tTail.y - jellyfish.y, tTail.x - jellyfish.x);
+      drawSprite(imgFins, tentSpr, jellyfish.x, jellyfish.y, 34, 62, tAng - Math.PI * 0.5, 0.65, 0.5, 0.1);
+    }
+    ctx.save();
+    ctx.translate(jellyfish.x, jellyfish.y);
+    ctx.rotate(jellyfish.heading + Math.PI * 0.5);
+    ctx.scale(jellyfish.bellScaleX, jellyfish.bellScaleY);
+    drawSprite(imgReef, jellySpr, 0, 0, 48, 52, 0, 0.85);
+    ctx.restore();
+
+    kois.forEach(drawKoi);
+
+    // 4. Water surface ripples
+    const ripSpr = metaFx.sprites['ripple-1'];
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      if (!reducedMotion) { rp.r += dt * 78; rp.life -= dt * 0.72; }
+      if (rp.life <= 0) { ripples.splice(i, 1); continue; }
+      drawSprite(imgFx, ripSpr, rp.x, rp.y, rp.r * 2, rp.r * 2, 0, rp.life * 0.65);
+    }
+
+    // 5. Spring-damped floating lily pads + frog
+    pads.forEach((p) => {
+      drawSprite(imgPlants, p.sprite, p.sim.x, p.sim.y, p.sim.radius * 2.1, p.sim.radius * 2.1, p.sim.rot, 0.96);
+    });
+    const frogSpr = Object.values(metaCritters.sprites).find((s) => s.group === 'frog') || Object.values(metaCritters.sprites)[1];
+    const fLeg = metaFins.sprites['frog-leg-1'];
+    if (frog.limbExtend > 0.2) {
+      const kick = frog.limbExtend * 18;
+      drawSprite(imgFins, fLeg, frog.x - Math.cos(frog.heading) * (10 + kick), frog.y - Math.sin(frog.heading) * (10 + kick), 22, 34, frog.heading + Math.PI * 0.5, 0.92);
+    }
+    drawSprite(imgCritters, frogSpr, frog.x, frog.y, 44, 48, frog.heading + Math.PI * 0.5, 0.98);
+
+    // 6. Resident Cat + Perched Bird + Flying Insects + Flying Bird (with shadow parallax!)
+    drawCat();
+    drawBird(birdPerch, imgBulbul, 'bulbul');
+
+    const dfSpr = Object.values(metaCritters.sprites).find((s) => s.group === 'dragonfly') || Object.values(metaCritters.sprites)[2];
+    const dfW = metaFins.sprites['dragonfly-wing-1'];
+    drawSprite(imgFins, dfW, dragonfly.x, dragonfly.y, 40, 14, dragonfly.heading + Math.PI * 0.5 + dragonfly.wingAngleA, 0.72, 0.05, 0.5);
+    drawSprite(imgFins, dfW, dragonfly.x, dragonfly.y, 40, 14, dragonfly.heading - Math.PI * 0.5 + dragonfly.wingAngleB, 0.72, 0.05, 0.5);
+    drawSprite(imgCritters, dfSpr, dragonfly.x, dragonfly.y, 46, 46, dragonfly.heading + Math.PI * 0.5, 0.96);
+
+    const bfSpr = Object.values(metaCritters.sprites).find((s) => s.group === 'butterfly') || Object.values(metaCritters.sprites)[3];
+    ctx.save();
+    ctx.translate(butterfly.x, butterfly.y);
+    ctx.rotate(butterfly.heading + Math.PI * 0.5);
+    ctx.scale(butterfly.wingScaleX, 1);
+    drawSprite(imgCritters, bfSpr, 0, 0, 44, 40, 0, 0.96);
+    ctx.restore();
+
+    drawBird(birdFly, imgKingfisher, 'kingfisher');
+
+    // Night fireflies
+    if (nightMode) {
+      const ffSpr = metaFx.sprites['firefly-glow'];
+      const t = now * 0.001;
+      for (let f = 0; f < 9; f++) {
+        const fx = W * (0.14 + 0.72 * ((Math.sin(t * 0.31 + f * 1.7) + 1) * 0.5));
+        const fy = H * (0.14 + 0.72 * ((Math.cos(t * 0.27 + f * 2.3) + 1) * 0.5));
+        const glow = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + f * 1.9), 2);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        drawSprite(imgFx, ffSpr, fx, fy, 42, 42, 0, glow);
+        ctx.restore();
+      }
+    }
+
+    stats.textContent = `FPS ${fps} | Koi spine-wave + fins | Bird flap-bound + shadow parallax | Cat breath + tail + paw | Spring pads + caustics | Click pond to ripple`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

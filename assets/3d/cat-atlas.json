@@ -76,6 +76,34 @@
       "faces": "cat-alt-faces.webp",
       "faceSprite": "grey-tabby",
       "wave": "5c"
+    },
+    "tortoiseshell": {
+      "fur": "cat-tortie-fur.webp",
+      "furKb": 32.4,
+      "faces": "pet-companions-faces.webp",
+      "faceSprite": "tortoiseshell",
+      "wave": "12"
+    },
+    "ragdoll": {
+      "fur": "cat-ragdoll-fur.webp",
+      "furKb": 36.6,
+      "faces": "pet-companions-faces.webp",
+      "faceSprite": "ragdoll",
+      "wave": "12"
+    },
+    "shiba-inu": {
+      "fur": "pet-shiba-fur.webp",
+      "furKb": 35.9,
+      "faces": "pet-companions-faces.webp",
+      "faceSprite": "shiba-inu",
+      "wave": "12"
+    },
+    "red-panda": {
+      "fur": "pet-redpanda-fur.webp",
+      "furKb": 29.4,
+      "faces": "pet-companions-faces.webp",
+      "faceSprite": "red-panda",
+      "wave": "12"
     }
   },
   "altFaces": {
@@ -139,6 +167,54 @@
           0.5,
           0.5
         ]
+      }
+    }
+  },
+  "companionFaces": {
+    "file": "pet-companions-faces.webp",
+    "width": 512,
+    "height": 512,
+    "kb": 43.2,
+    "sprites": {
+      "tortoiseshell": {
+        "x": 19,
+        "y": 10,
+        "w": 218,
+        "h": 236,
+        "u0": 0.037109,
+        "v0": 0.519531,
+        "u1": 0.462891,
+        "v1": 0.980469
+      },
+      "ragdoll": {
+        "x": 274,
+        "y": 10,
+        "w": 220,
+        "h": 236,
+        "u0": 0.535156,
+        "v0": 0.519531,
+        "u1": 0.964844,
+        "v1": 0.980469
+      },
+      "shiba-inu": {
+        "x": 24,
+        "y": 266,
+        "w": 208,
+        "h": 236,
+        "u0": 0.046875,
+        "v0": 0.019531,
+        "u1": 0.453125,
+        "v1": 0.480469
+      },
+      "red-panda": {
+        "x": 266,
+        "y": 285,
+        "w": 236,
+        "h": 198,
+        "u0": 0.519531,
+        "v0": 0.056641,
+        "u1": 0.980469,
+        "v1": 0.443359
       }
     }
   }

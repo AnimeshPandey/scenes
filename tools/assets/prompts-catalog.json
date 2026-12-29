@@ -1,15 +1,16 @@
 {
-  "version": 2,
+  "version": 3,
   "updated": "2026-12-29",
   "styleAnchors": {
     "gouache": "raw-assets/wave1/style-anchor.jpg",
     "woodblock": "raw-assets/wave5-9/style-anchor-woodblock.jpg",
-    "papercut": "raw-assets/wave5-9/style-anchor-papercut.jpg"
+    "papercut": "raw-assets/wave5-9/style-anchor-papercut.jpg",
+    "night": "raw-assets/wave10-13/style-anchor-night.jpg"
   },
   "templates": {
     "surface": "Gouache picture-book seamless tileable surface texture, edge-to-edge full-bleed with NO border, NO objects, NO vignette. Flat even overcast daylight, no cast shadows, no text. Reference an existing seamless material plate only.",
     "spriteSheet": "Gouache picture-book art direction matching style-anchor.jpg: soft opaque brushwork, gentle shading inside each shape, warm natural colours, no outlines, flat even overcast daylight, no cast shadows, no text. Separate items seen strictly from DIRECTLY ABOVE in a neat loose grid with wide gaps on solid #FF00FF magenta (or #00FFFF cyan for red/pink/orange subjects, #00FF00 green for coral reefs).",
-    "fishSwatches": "Two pure edge-to-edge flat rectangular fish dorsal skin pattern swatches stacked vertically with a wide horizontal gap on solid #00FFFF cyan or #FF00FF magenta. Strictly NO fish outline, NO eyes, NO fins. Reference raw-assets/wave5-9/fish-koi-extra2.jpg.",
+    "fishSwatches": "Two pure edge-to-edge flat rectangular fish dorsal skin pattern swatches stacked vertically with a wide horizontal gap. Strictly NO fish outline, NO eyes, NO fins. Reference raw-assets/wave5-9/fish-koi-extra1.jpg.",
     "birdParts": "Three widely spaced parts seen strictly from DIRECTLY ABOVE on solid #FF00FF magenta (or #00FFFF cyan for red/orange/rufous birds): left half whole perched bird (head top, tail bottom, no legs/perch), top-right spread right wing (shoulder left, tip right), bottom-right fanned tail (base top). All three parts must match the exact target species and sex."
   },
   "waves": {
@@ -26,7 +27,12 @@
     "wave5-9": {
       "dir": "raw-assets/wave5-9",
       "count": 42,
-      "contents": "6 East Asian/river/rare birds (5a), 4 fish swatch sheets (8 skins: Shusui, Kujaku, Hi Utsuri, Platinum Ogon, Brook Trout, Golden Mahseer, Clownfish, Blue Tang) + 7 pond critters (5b), 4 alternate cat coats + 4 faces (5c), River/Mountain/Reef room packs (6), Planting & wildlife-gardening sheets + soil bed (7), 4 shader theme papers + Woodblock/Papercut style anchors (8), 4 text-free Steam/Workshop key-art illustrations (9)"
+      "contents": "6 East Asian/river/rare birds (5a), 4 fish swatch sheets (8 skins) + 7 pond critters (5b), 4 alternate cat coats + 4 faces (5c), River/Mountain/Reef room packs (6), Planting sheets + soil bed (7), 4 shader theme papers + Woodblock/Papercut style anchors (8), 4 text-free Steam/Workshop key-art illustrations (9)"
+    },
+    "wave10-13": {
+      "dir": "raw-assets/wave10-13",
+      "count": 28,
+      "contents": "Wave 10 motion/FX (translucent fish fins, articulated cat paws/tails, critter limbs, soft ground shadows, water splashes/ripples/mist/fireflies, additive caustics, starry night sky); Wave 11 nocturnal/global birds (Spotted Owlet, Kookaburra, Superb Fairy-wren, Sulphur-crested Cockatoo, Crimson Rosella, Emerald Toucanet -> 36 total birds) + 6 nocturnal critters; Wave 12 6 exotic/reef fish skins (22 total fish) + 4 more companions (Tortie, Ragdoll, Shiba Inu, Red Panda -> 9 total companions); Wave 13 Room 5 Japanese Zen Courtyard, 10 interactive cozy toys, 16 painted field-guide HUD icons, and Night-Mode Style Anchor"
     }
   }
 }
