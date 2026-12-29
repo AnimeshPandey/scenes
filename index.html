@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scenes: the pond garden</title>
-<meta name="description" content="A hand-drawn living garden on your clock. Indian garden birds visit through the day, a cat dozes on its stone and koi swim below. Free, for a second screen or your desktop wallpaper.">
-<meta name="theme-color" content="#467a72">
+<meta name="description" content="A living garden on your clock. Indian garden birds visit through the day, a cat dozes on its stone and koi swim below. Free, for a second screen or your desktop wallpaper.">
+<meta name="theme-color" content="#3f6f6a">
 <link rel="canonical" href="https://scenes.anmshpndy.com/">
 <meta property="og:title" content="Scenes: the pond garden">
-<meta property="og:description" content="A hand-drawn living garden on your clock, free on the web and as a wallpaper.">
+<meta property="og:description" content="A living garden on your clock, free on the web and as a wallpaper.">
 <meta property="og:url" content="https://scenes.anmshpndy.com/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://scenes.anmshpndy.com/og.jpg">
@@ -16,45 +16,150 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A garden pond seen from above, with koi, lily pads, a bird and a sleeping ginger cat">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23467a72'/%3E%3Cpath d='M16 16 7 9a11 11 0 1 0 6-3z' fill='%237fa65a'/%3E%3Ccircle cx='19' cy='13' r='4.5' fill='%23e89ab0'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<h1 class="sr-only">Scenes: the pond garden</h1>
 <main id="garden" class="pond">
-  <canvas id="koi" aria-label="The koi pond. Tap the water, or press Enter, to feed the koi."></canvas>
+  <h1 class="sr-only">Scenes: the pond garden</h1>
+  <canvas id="koi" aria-label="The koi pond. Tap the water, or press Enter or F, to feed the koi."></canvas>
   <canvas id="bank" aria-hidden="true"></canvas>
   <canvas id="life" aria-hidden="true"></canvas>
   <div id="grade" aria-hidden="true"></div>
   <div id="light" aria-hidden="true"></div>
   <canvas id="glow" aria-hidden="true"></canvas>
+
+  <div id="sky-pill" class="sky-pill" aria-live="off">
+    <span class="sky-dot" aria-hidden="true"></span>
+    <span id="sky-label">Day</span>
+    <span class="sky-sep" aria-hidden="true">·</span>
+    <time id="sky-time">--:--</time>
+  </div>
+
+  <p id="caption" role="status" aria-live="polite"></p>
 </main>
-<p id="caption" role="status"></p>
-<nav class="bar" aria-label="Garden">
-  <button id="log-open" type="button">Visitors <b id="count"></b></button>
-  <button id="pause" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Pause</span></button>
+
+<nav class="bar" aria-label="Garden controls">
+  <button id="feed" type="button" class="dock-btn" title="Feed the koi (F)">
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="10" cy="10" r="2.2"/>
+      <circle cx="10" cy="10" r="6" opacity=".6"/>
+      <circle cx="10" cy="10" r="8.6" opacity=".28"/>
+    </svg>
+    <span>Feed</span>
+  </button>
+  <button id="log-open" type="button" class="dock-btn" title="Open Visitors Field Guide (V)">
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.5 4.5h5.2a2 2 0 0 1 1.3.5 2 2 0 0 1 1.3-.5h5.2v11h-5.2a2 2 0 0 0-1.3.5 2 2 0 0 0-1.3-.5H3.5z"/>
+      <path d="M10 5v11"/>
+    </svg>
+    <span>Visitors</span>
+    <b id="count"></b>
+  </button>
+  <button id="pause" type="button" class="dock-btn" aria-pressed="false" title="Pause or play garden (P)">
+    <svg class="ic-pause" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <line x1="7" y1="5" x2="7" y2="15"/>
+      <line x1="13" y1="5" x2="13" y2="15"/>
+    </svg>
+    <svg class="ic-play" viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+      <path d="M6.5 4.8 15.2 10l-8.7 5.2z"/>
+    </svg>
+    <span>Pause</span>
+  </button>
 </nav>
+
 <a id="credit" href="https://scenes.anmshpndy.com/">scenes.anmshpndy.com</a>
+
 <dialog id="log" aria-labelledby="log-title">
-  <header><h2 id="log-title">Who visited today</h2><button id="log-close" type="button" aria-label="Close">×</button></header>
-  <p id="seen"></p>
-  <ul id="visitors"></ul>
-  <h2>Keep the garden open</h2>
-  <ul class="keep">
-    <li><strong>Wallpaper Engine</strong> (Windows): <a href="download/scenes-wallpaper-engine.zip">download the wallpaper</a>, unzip it, then in Wallpaper Engine choose Open from file and pick <code>project.json</code>.</li>
-    <li><strong>Lively</strong> (Windows, free): <a href="download/scenes-lively.zip">download the wallpaper</a> and drop the zip onto Lively.</li>
-    <li><strong>Plash</strong> (Mac, free): add the website <code>https://scenes.anmshpndy.com/?wallpaper</code>.</li>
-    <li>Or keep this page open on a second screen. It runs at 30 frames a second and stops when hidden.</li>
-  </ul>
-  <h2>Look</h2>
-  <fieldset class="looks"><legend>How the garden is drawn</legend>
-    <label><input type="radio" name="look" value="plate"> Plate</label>
-    <label><input type="radio" name="look" value="tone"> Tone</label>
-    <label><input type="radio" name="look" value="ink"> Ink</label>
-  </fieldset>
-  <h2>About</h2>
-  <p>A garden that keeps your time: busy at dawn, quiet at noon, a second rush before dusk, fireflies and a lit diya at night. Free. The code is <a href="https://github.com/AnimeshPandey/scenes">MIT on GitHub</a>; the birds, the cat and the hibiscus are traced from public-domain natural-history plates and free-licence photos, <a href="https://github.com/AnimeshPandey/scenes#credits">credited in the README</a>; the tracing and animation are reserved. Made by <a href="https://anmshpndy.com/">Animesh Pandey</a>.</p>
+  <header class="sheet-head">
+    <div class="sheet-title-wrap">
+      <h2 id="log-title">Garden Field Guide</h2>
+      <p id="seen" class="sheet-sub"></p>
+    </div>
+    <button id="log-close" type="button" aria-label="Close field guide">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <line x1="5" y1="5" x2="15" y2="15"/>
+        <line x1="15" y1="5" x2="5" y2="15"/>
+      </svg>
+    </button>
+  </header>
+
+  <div class="sheet-tabs" role="tablist" aria-label="Field guide sections">
+    <button id="tab-visitors" type="button" role="tab" aria-selected="true" aria-controls="panel-visitors" tabindex="0">Visitors</button>
+    <button id="tab-look" type="button" role="tab" aria-selected="false" aria-controls="panel-look" tabindex="-1">Look</button>
+    <button id="tab-keep" type="button" role="tab" aria-selected="false" aria-controls="panel-keep" tabindex="-1">Wallpaper &amp; About</button>
+  </div>
+
+  <div class="sheet-body">
+    <section id="panel-visitors" class="sheet-panel" role="tabpanel" aria-labelledby="tab-visitors">
+      <div class="progress-row" aria-hidden="true">
+        <div class="progress-track"><div id="seen-fill" class="progress-fill"></div></div>
+      </div>
+      <ul id="visitors"></ul>
+    </section>
+
+    <section id="panel-look" class="sheet-panel" role="tabpanel" aria-labelledby="tab-look" hidden>
+      <fieldset class="looks">
+        <legend>How the garden is drawn</legend>
+        <div class="look-grid">
+          <label class="look-card">
+            <input type="radio" name="look" value="plate">
+            <span class="look-swatch sw-plate" aria-hidden="true"></span>
+            <span class="look-meta"><strong>Plate</strong><small>Warm natural-history gouache</small></span>
+          </label>
+          <label class="look-card">
+            <input type="radio" name="look" value="tone">
+            <span class="look-swatch sw-tone" aria-hidden="true"></span>
+            <span class="look-meta"><strong>Tone</strong><small>Quiet archival sepia wash</small></span>
+          </label>
+          <label class="look-card">
+            <input type="radio" name="look" value="ink">
+            <span class="look-swatch sw-ink" aria-hidden="true"></span>
+            <span class="look-meta"><strong>Ink</strong><small>Crisp woodblock linework</small></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="keys-box">
+        <h3>Keyboard shortcuts</h3>
+        <dl class="keys-grid">
+          <div><dt><kbd>F</kbd> / <kbd>Enter</kbd></dt><dd>Feed koi</dd></div>
+          <div><dt><kbd>V</kbd></dt><dd>Field guide</dd></div>
+          <div><dt><kbd>P</kbd></dt><dd>Pause / play</dd></div>
+          <div><dt><kbd>1</kbd>–<kbd>3</kbd></dt><dd>Switch look</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="panel-keep" class="sheet-panel" role="tabpanel" aria-labelledby="tab-keep" hidden>
+      <h3>Keep the garden open</h3>
+      <ul class="keep">
+        <li>
+          <strong>Wallpaper Engine</strong> <span class="tag">Windows</span>
+          <p><a href="download/scenes-wallpaper-engine.zip">Download the wallpaper zip</a>, unzip it, then choose <em>Open from file</em> and pick <code>project.json</code>.</p>
+        </li>
+        <li>
+          <strong>Lively Wallpaper</strong> <span class="tag">Windows · Free</span>
+          <p><a href="download/scenes-lively.zip">Download the Lively zip</a> and drop it directly onto Lively.</p>
+        </li>
+        <li>
+          <strong>Plash</strong> <span class="tag">Mac · Free</span>
+          <p class="copy-row">
+            <code>https://scenes.anmshpndy.com/?wallpaper</code>
+            <button id="copy-plash" type="button" class="mini-btn">Copy URL</button>
+          </p>
+        </li>
+      </ul>
+      <p class="keep-note">Or keep this page open on a second screen. It runs at 30 frames a second and pauses automatically when hidden.</p>
+
+      <h3>About</h3>
+      <p class="about-copy">A garden that keeps your time: busy at dawn, quiet at noon, a second rush before dusk, fireflies and a lit diya at night. Free. The code is <a href="https://github.com/AnimeshPandey/scenes">MIT on GitHub</a>; the birds, the cat and the hibiscus are traced from public-domain natural-history plates and free-licence photos, <a href="https://github.com/AnimeshPandey/scenes#credits">credited in the README</a>; the tracing and animation are reserved. Made by <a href="https://anmshpndy.com/">Animesh Pandey</a>.</p>
+    </section>
+  </div>
 </dialog>
+
 <script src="assets/clock.js"></script>
 <script src="assets/art.js"></script>
 <script src="assets/art/bulbul.js"></script>

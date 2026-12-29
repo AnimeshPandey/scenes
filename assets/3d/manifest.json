@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "generatedDate": "2026-12-29",
   "generator": "AI image generation",
   "colorSpace": "SRGBColorSpace",
@@ -25,11 +25,15 @@
     "tx-theme-papercut": { "file": "tx-theme-papercut.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 19.7, "pack": "themes" },
     "fx-water-caustics": { "file": "fx-water-caustics.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "blending": "AdditiveBlending", "kb": 52.8, "pack": "motion-fx" },
     "fx-night-sky": { "file": "fx-night-sky.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 113.1, "pack": "motion-fx" },
+    "fx-water-normal": { "file": "fx-water-normal.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "colorSpace": "NoColorSpace", "kb": 13.7, "pack": "motion-fx" },
+    "fx-canopy-gobo": { "file": "fx-canopy-gobo.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "blending": "MultiplyBlending", "kb": 27.7, "pack": "motion-fx" },
     "tx-zen-gravel": { "file": "tx-zen-gravel.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 114.6, "pack": "room-zen" },
     "tx-tatami-wood": { "file": "tx-tatami-wood.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 41.6, "pack": "room-zen" },
     "tx-tidepool-rock": { "file": "tx-tidepool-rock.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 119.7, "pack": "room-tidepool" },
     "tx-terrarium-moss": { "file": "tx-terrarium-moss.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 176.1, "pack": "room-terrarium" },
-    "tx-biolum-sand": { "file": "tx-biolum-sand.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 115.5, "pack": "room-biolum" }
+    "tx-biolum-sand": { "file": "tx-biolum-sand.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 115.5, "pack": "room-biolum" },
+    "tx-haveli-stone": { "file": "tx-haveli-stone.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 118.4, "pack": "room-haveli" },
+    "tx-conservatory-tile": { "file": "tx-conservatory-tile.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 149.8, "pack": "room-conservatory" }
   },
   "atlases": {
     "plants": {
@@ -59,6 +63,12 @@
     "fishTidepool": {
       "image": "fish-tidepool-atlas.webp",
       "meta": "fish-tidepool-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": false
+    },
+    "fishCourtyard": {
+      "image": "fish-courtyard-atlas.webp",
+      "meta": "fish-courtyard-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": false
     },
@@ -95,6 +105,30 @@
     "motionWeather": {
       "image": "motion-weather-atlas.webp",
       "meta": "motion-weather-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "motionBirdActions": {
+      "image": "motion-bird-actions-atlas.webp",
+      "meta": "motion-bird-actions-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "portraitsIndia": {
+      "image": "portraits-birds-india-atlas.webp",
+      "meta": "portraits-birds-india-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "portraitsGlobal": {
+      "image": "portraits-birds-global-atlas.webp",
+      "meta": "portraits-birds-global-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "badges": {
+      "image": "badges-achievements-atlas.webp",
+      "meta": "badges-achievements-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": true
     },
@@ -144,7 +178,13 @@
         "bird-quetzal.webp",
         "bird-macaw.webp",
         "bird-puffin.webp",
-        "bird-crane.webp"
+        "bird-crane.webp",
+        "bird-peacock.webp",
+        "bird-flamingo.webp",
+        "bird-swallow.webp",
+        "bird-mandarin-duck.webp",
+        "bird-snowy-owl.webp",
+        "bird-oriole.webp"
       ]
     },
     "cat": {
@@ -219,6 +259,18 @@
     "roomBiolum": {
       "image": "room-biolum-atlas.webp",
       "meta": "room-biolum-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "roomHaveli": {
+      "image": "room-haveli-atlas.webp",
+      "meta": "room-haveli-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "roomConservatory": {
+      "image": "room-conservatory-atlas.webp",
+      "meta": "room-conservatory-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": true
     },
@@ -347,6 +399,15 @@
       "tx-biolum-sand.webp",
       "room-biolum-atlas.webp"
     ],
+    "room-haveli": [
+      "tx-haveli-stone.webp",
+      "room-haveli-atlas.webp",
+      "fish-courtyard-atlas.webp"
+    ],
+    "room-conservatory": [
+      "tx-conservatory-tile.webp",
+      "room-conservatory-atlas.webp"
+    ],
     "planting": [
       "tx-soil-bed.webp",
       "planting-atlas.webp"
@@ -362,8 +423,11 @@
       "motion-cat-parts.webp",
       "motion-fx-atlas.webp",
       "motion-weather-atlas.webp",
+      "motion-bird-actions-atlas.webp",
       "fx-water-caustics.webp",
-      "fx-night-sky.webp"
+      "fx-night-sky.webp",
+      "fx-water-normal.webp",
+      "fx-canopy-gobo.webp"
     ],
     "wave11-global-night": [
       "bird-owl.webp",
@@ -394,6 +458,19 @@
       "pet-otter-fur.webp",
       "pet-fox-fur.webp",
       "pet-extra-faces.webp"
+    ],
+    "wave17-fieldguide-badges": [
+      "portraits-birds-india-atlas.webp",
+      "portraits-birds-global-atlas.webp",
+      "badges-achievements-atlas.webp"
+    ],
+    "wave18-flagship-birds": [
+      "bird-peacock.webp",
+      "bird-flamingo.webp",
+      "bird-swallow.webp",
+      "bird-mandarin-duck.webp",
+      "bird-snowy-owl.webp",
+      "bird-oriole.webp"
     ],
     "toys-ui": [
       "toys-atlas.webp",

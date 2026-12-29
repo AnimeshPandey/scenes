@@ -369,6 +369,9 @@
     if (first) { void gr.offsetWidth; gr.style.transition = ''; }
     $('light').style.background = 'radial-gradient(circle at ' + (S.gx * 100).toFixed(1) + '% ' + (S.gy * 100).toFixed(1) + '%, rgba(' + S.glow + ',' + S.ga.toFixed(3) + '), transparent 62%)';
     root.dataset.sky = S.label.toLowerCase();
+    var sl = $('sky-label'), st = $('sky-time');
+    if (sl) sl.textContent = S.label;
+    if (st) st.textContent = hm(new Date().setHours(0, minute(), 0, 0));
   }
 
   function glow(now) {
@@ -465,14 +468,34 @@
     var b = name(id), now = Date.now();
     if (now - lastCap > 12000) { lastCap = now; caption(b.name + ' · ' + b.hi); }
   }
+  // Optional high-res natural-history field guide portraits (falls back cleanly to BD.portrait on file://)
+  var portraitSheet = { img: null, meta: null };
+  if (location.protocol !== 'file:') {
+    Promise.all([
+      fetch('assets/3d/portraits-birds-india-atlas.json').then(function (r) { return r.ok ? r.json() : null; }),
+      new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = 'assets/3d/portraits-birds-india-atlas.webp'; }),
+    ]).then(function (pair) {
+      if (pair[0] && pair[1]) { portraitSheet.meta = pair[0]; portraitSheet.img = pair[1]; if ($('log') && $('log').open) render(); }
+    }).catch(function () {});
+  }
+
   function render() {
-    var ul = $('visitors'), today = {}, i;
+    var ul = $('visitors'), today = {};
     log = CL.merge(log, [], Date.now());
     log.v.forEach(function (e) { (today[e[0]] = today[e[0]] || []).push(e); });
     ul.textContent = '';
     CL.BIRDS.forEach(function (b) {
       var li = document.createElement('li'), cv = document.createElement('canvas'), v = today[b.id] || [], d = document.createElement('div'), away = v.filter(function (e) { return e[2]; }).length;
-      cv.width = 128; cv.height = 96; cv.setAttribute('aria-hidden', 'true'); BD.portrait(cv, b.id);
+      cv.width = 136; cv.height = 116; cv.setAttribute('aria-hidden', 'true');
+      var spr = portraitSheet.meta && portraitSheet.meta.sprites && portraitSheet.meta.sprites[b.id];
+      if (portraitSheet.img && spr) {
+        var ctx = cv.getContext('2d');
+        var sc = Math.min((cv.width - 8) / spr.w, (cv.height - 8) / spr.h);
+        var dw = spr.w * sc, dh = spr.h * sc;
+        ctx.drawImage(portraitSheet.img, spr.x, spr.y, spr.w, spr.h, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      } else {
+        BD.portrait(cv, b.id);
+      }
       d.innerHTML = '<strong></strong> <span lang="hi"></span><small></small>';
       d.children[0].textContent = b.name; d.children[1].textContent = b.hi;
       d.children[2].textContent = v.length ? v.length + (v.length > 1 ? ' visits' : ' visit') + ', last at ' + hm(v[v.length - 1][1]) + (away ? ' (' + away + ' while you were away)' : '') : log.seen[b.id] ? 'Not yet today. First seen ' + new Date(log.seen[b.id]).toLocaleDateString([], { day: 'numeric', month: 'short' }) + '.' : 'Not seen yet.';
@@ -480,7 +503,9 @@
       li.appendChild(cv); li.appendChild(d); ul.appendChild(li);
     });
     var seen = CL.BIRDS.filter(function (b) { return log.seen[b.id]; }).length;
-    $('seen').textContent = seen + ' of ' + CL.BIRDS.length + ' birds seen so far. It is ' + S.label.toLowerCase() + ' in the garden, ' + hm(new Date().setHours(0, minute(), 0, 0)) + ' on your clock.';
+    $('seen').textContent = seen + ' of ' + CL.BIRDS.length + ' species seen · ' + S.label + ', ' + hm(new Date().setHours(0, minute(), 0, 0));
+    var fill = $('seen-fill');
+    if (fill) fill.style.width = Math.round((seen / CL.BIRDS.length) * 100) + '%';
   }
 
   function back() {
@@ -510,15 +535,71 @@
   if (pb && !pond.playing()) playing(false);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { playing(!e.matches); });
   var dl = $('log');
+  if ($('feed')) $('feed').addEventListener('click', function () { if (pond.feed) pond.feed(); });
   if ($('log-open')) $('log-open').addEventListener('click', function () { render(); dl.showModal(); });
-  document.querySelectorAll('input[name="look"]').forEach(function (r) {
-    r.checked = r.value === window.SceneArt.style;
-    r.addEventListener('change', function () {
-      window.SceneArt.style = r.value; try { localStorage.setItem('scenes:style', r.value); } catch (e) {}
-      layout(); render();
+  if ($('log-close')) $('log-close').addEventListener('click', function () { dl.close(); });
+  if (dl) dl.addEventListener('click', function (e) { if (e.target === dl) dl.close(); });
+
+  // Accessible roving tablist inside Field Guide
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.sheet-tabs [role="tab"]'));
+  function selectTab(tab) {
+    tabs.forEach(function (t) {
+      var active = t === tab;
+      t.setAttribute('aria-selected', String(active));
+      t.tabIndex = active ? 0 : -1;
+      var panel = $(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !active;
+    });
+  }
+  tabs.forEach(function (tab, idx) {
+    tab.addEventListener('click', function () { selectTab(tab); });
+    tab.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        var next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        selectTab(next); next.focus();
+      }
     });
   });
-  if ($('log-close')) $('log-close').addEventListener('click', function () { dl.close(); });
+
+  function setLook(val) {
+    window.SceneArt.style = val;
+    try { localStorage.setItem('scenes:style', val); } catch (e) {}
+    document.querySelectorAll('input[name="look"]').forEach(function (r) { r.checked = r.value === val; });
+    layout(); render();
+  }
+  document.querySelectorAll('input[name="look"]').forEach(function (r) {
+    r.checked = r.value === window.SceneArt.style;
+    r.addEventListener('change', function () { setLook(r.value); });
+  });
+
+  if ($('copy-plash')) $('copy-plash').addEventListener('click', function () {
+    var btn = $('copy-plash');
+    var url = 'https://scenes.anmshpndy.com/?wallpaper';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy URL'; }, 1800);
+      }).catch(function () {});
+    }
+  });
+
+  // Global keyboard shortcuts (instant, zero animation delay)
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'f' || e.key === 'F') {
+      if (!dl || !dl.open) { e.preventDefault(); if (pond.feed) pond.feed(); }
+    } else if (e.key === 'v' || e.key === 'V') {
+      e.preventDefault();
+      if (dl && dl.open) dl.close(); else if (dl) { render(); dl.showModal(); }
+    } else if (e.key === 'p' || e.key === 'P') {
+      e.preventDefault(); playing(!pond.playing());
+    } else if (e.key === '1') { setLook('plate'); }
+      else if (e.key === '2') { setLook('tone'); }
+      else if (e.key === '3') { setLook('ink'); }
+  });
   window.wallpaperPropertyListener = {
     applyGeneralProperties: function (p) { if (p.fps) pond.fps = Math.max(10, Math.min(60, p.fps)); },
     applyUserProperties: function (p) { if (p.shownames) names = !!p.shownames.value; },

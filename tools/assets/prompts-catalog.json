@@ -40,6 +40,11 @@
       "dir": "raw-assets/wave14-16",
       "count": 26,
       "contents": "Wave 14a 7 new 16:9 text-free Steam Store biome showcase screenshots (Rooms 2–8, completing an 8-room 1920x1080 store gallery); Wave 14b 6 global/iconic birds (Lilac-breasted Roller, Carmine Bee-eater, Resplendent Quetzal, Blue-and-gold Macaw, Atlantic Puffin, Red-crowned Crane -> 42 total bird species across all continents); Wave 15 Room 6 Coastal Tidepool + 2 tidepool fish skins (24 total fish) + 16 weather & rising bubble particles + 4 more curled companions (River Otter, Red Fox Kit, Golden Corgi, Snow Persian -> 13 total companions); Wave 16 Room 7 Rainforest Terrarium + Room 8 Bioluminescent Midnight Lagoon + Blueprint and Silk-on-Linen full-scene style anchors (6 total style anchors)"
+    },
+    "wave17-19": {
+      "dir": "raw-assets/wave17-19",
+      "count": 21,
+      "contents": "Wave 17 18 side-profile natural-history Field Guide bird portraits (India + Global 3x3 sheets), 16 circular painted enamel achievement/stamp collector badges, square App/PWA/Steam master icon, 16:9 Open Graph social card, and 9 bird plunge/bathing/hover/feeding action FX sprites; Wave 18 seamless OpenGL tangent-space water normal map, seamless dappled canopy shadow gobo mask, 6 final global flagship birds (Indian Peacock, Greater Flamingo, Barn Swallow, Mandarin Duck, Snowy Owl, Indian Golden Oriole -> 48 total bird species), and 2 courtyard fish skins (Platinum Butterfly Koi, Calico Red-Cap Oranda -> 26 total fish); Wave 19 Room 9 Monsoon Indian Haveli Stepwell + Room 10 Victorian Botanical Conservatory + Full-HD 1920x1080 Steam screenshots (10 total diorama rooms, 18 total store art files)"
     }
   }
 }

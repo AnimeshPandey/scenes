@@ -1237,6 +1237,12 @@
   api.redraw = redraw;
   api.play = function (v) { want = v; tick(); redraw(); };
   api.playing = function () { return want; };
+  api.feed = function (x, y) {
+    var fx = x != null ? x : W * (.25 + Math.random() * .5);
+    var fy = y != null ? y : H * (.22 + Math.random() * .34);
+    ring(fx, fy, 48, 1600, performance.now(), .8);
+    drop(fx, fy);
+  };
   api.tick = tick;
   api.rocks = function () { return rocks; };
   api.box = function () { return [W, H, DPR]; };
