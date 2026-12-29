@@ -8,53 +8,227 @@
   var fixed = /^(\d\d?):(\d\d)$/.exec(q.get('time') || ''), speed = Math.max(1, +q.get('speed') || 1), t0 = Date.now(), previewMin = null;
   var TAU = Math.PI * 2, PI = Math.PI, W = 0, H = 0, DPR = 1, u = 60, bh = 120, L = {}, birds = [], cat = null, flies = [], S = CL.sky(720), prev = 0, glowOn = false, names = true;
   var br = document.createElement('canvas'), brs = document.createElement('canvas'), sway = 0, seed = 11;
+  var butterflies = [], damsel = null, petals = [], motes = [], bowlPetals = [];
   var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   if (wall) root.classList.add('wall');
   root.dataset.look = window.SceneArt.style || 'plate';
 
   function css(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? 1 : a) + ')'; }
   function mix(a, b, k) { return [a[0] + (b[0] - a[0]) * k | 0, a[1] + (b[1] - a[1]) * k | 0, a[2] + (b[2] - a[2]) * k | 0]; }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function minute() {
     if (previewMin !== null) return previewMin;
     var e = (Date.now() - t0) / 6e4 * speed;
     return fixed ? (+fixed[1] * 60 + +fixed[2] + e) % 1440 : CL.minute(new Date(t0 + e * 6e4));
   }
-  function top(x) { return H - bh + bh * (.07 * Math.sin(x / W * 6.3 + 1) + .05 * Math.sin(x / W * 15 + 2) + .025 * Math.sin(x * .031)); }
+  function top(x) { return H - bh + bh * (.08 * Math.sin(x / W * 5.8 + 1.1) + .045 * Math.sin(x / W * 13.5 + 2.2) + .02 * Math.sin(x * .027)); }
   function moving() { return pond.playing() && !document.hidden && !pond.hold; }
 
   // ---------- layout and the baked bank ----------
   function layout() {
     var b = pond.box(); W = b[0]; H = b[1]; DPR = b[2];
-    u = Math.max(58, Math.min(120, Math.min(W, H * 1.5) * .19)); bh = Math.max(118, Math.min(230, H * .21)); seed = 11;
-    L.shrub = { x: Math.min(W * .08, u * .8), w: u * 2, h: bh * .85 + u * 1.5 };
-    L.bowl = { x: W < 700 ? W * .5 : W * .36, r: u * .74 }; L.bowl.y = top(L.bowl.x) + bh * .34;
-    L.cat = { x: W - Math.max(u * .95, W * .12), y: H - bh * .38, s: u * 1.15 };
-    L.diya = { x: L.shrub.x + u * 1.25, y: H - bh * .3 };
+    var narrow = W < 640;
+    u = clamp(Math.min(W, H * 1.48) * (narrow ? .165 : .175), 48, 114);
+    bh = clamp(H * (narrow ? .245 : .225), 124, 242);
+    seed = 11;
+
+    L.shrub = { x: Math.min(W * .085, u * .82), w: u * (narrow ? 1.75 : 2.1), h: bh * .86 + u * (narrow ? 1.25 : 1.55) };
+    // Place diya cleanly clear of the hibiscus shrub on its own mossy sandstone pad
+    var diyaX = Math.max(L.shrub.x + L.shrub.w * .78, W * (narrow ? .25 : .215));
+    L.diya = { x: diyaX, y: top(diyaX) + bh * .54 };
+    // Center terracotta birdbath well clear of both diya and cat
+    var bowlX = narrow ? W * .53 : W * .44;
+    L.bowl = { x: bowlX, r: u * (narrow ? .6 : .72) };
+    L.bowl.y = top(L.bowl.x) + bh * .42;
+    // Place cat higher on the sunny right lawn so it sits cleanly ABOVE the bottom-right control dock
+    var catX = W - Math.max(u * (narrow ? .98 : 1.2), W * (narrow ? .18 : .145));
+    L.cat = { x: catX, y: top(catX) + bh * (narrow ? .34 : .36), s: u * (narrow ? .92 : 1.08) };
+    L.urn = W >= 540 ? { x: Math.min(W - u * .42, catX + u * .92), y: top(W - u * .42) + bh * .16, s: u * .3 } : null;
+    L.blooms = [];
+
     [bk, lf, gw].forEach(function (c) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
     bake(); branchArt();
-    if (!cat) cat = { x: L.cat.x, y: L.cat.y, s: L.cat.s, f: -1, down: .2, eyes: 1, yaw: 0, pitch: 0, tail: 0, flick: 0, blink: 0, mode: 'awake', mt: 8, look: null, bt: 3, pet: 0 };
+    if (!cat) cat = { x: L.cat.x, y: L.cat.y, s: L.cat.s, f: -1, down: .2, eyes: 1, yaw: 0, pitch: 0, tail: 0, flick: 0, blink: 0, mode: 'awake', mt: 8, look: null, bt: 3, pet: 0, zt: 2 };
     cat.x = L.cat.x; cat.y = L.cat.y; cat.s = L.cat.s;
-    flies = []; for (var i = 0; i < 18; i++) flies.push({ x: rnd() * W, y: H - bh * (.2 + rnd() * 1.6), a: rnd() * TAU, ph: rnd() * TAU, r: .6 + rnd() * .9 });
+
+    // Ambient night fireflies
+    flies = [];
+    var nFlies = narrow ? 11 : 18;
+    for (var i = 0; i < nFlies; i++) flies.push({ x: rnd() * W, y: H - bh * (.18 + rnd() * 1.65), a: rnd() * TAU, ph: rnd() * TAU, r: .6 + rnd() * .9 });
+
+    // Drifting blossom petals & golden sunlit pollen motes
+    petals = [];
+    var nPetals = narrow ? 7 : 14;
+    for (i = 0; i < nPetals; i++) {
+      var isPetal = i < (narrow ? 3 : 6);
+      petals.push({
+        x: rnd() * W, y: rnd() * (H - bh * .2),
+        vx: (8 + rnd() * 12), vy: (3 + rnd() * 6),
+        rot: rnd() * TAU, vr: (rnd() - .5) * 1.1,
+        ph: rnd() * TAU, sz: isPetal ? (2.6 + rnd() * 2.2) : (1.1 + rnd() * 1.2),
+        kind: isPetal ? (i % 3 === 0 ? 'gold' : 'pink') : 'pollen'
+      });
+    }
+
+    // Floating petals inside the terracotta birdbath
+    bowlPetals = [
+      { ang: .5, dist: .36, col: [232, 86, 94], r: u * .055, ph: 0 },
+      { ang: 3.4, dist: .48, col: [248, 186, 52], r: u * .048, ph: 2.1 }
+    ];
+
+    // Painted courtyard butterflies (Plain Tiger amber + Common Lime cream-gold)
+    butterflies = [];
+    var nBfly = narrow ? 1 : 2;
+    var bCols = [
+      { main: [236, 134, 48], rim: [42, 30, 24], dot: [252, 248, 236] },
+      { main: [244, 232, 166], rim: [64, 52, 38], dot: [216, 152, 54] }
+    ];
+    for (i = 0; i < nBfly; i++) {
+      var home = L.blooms[i % Math.max(1, L.blooms.length)] || { x: W * .3, y: H - bh * .5 };
+      butterflies.push({
+        x: home.x + (i ? u * 1.4 : -u * .5), y: home.y - u * .8,
+        tx: home.x, ty: home.y - 4,
+        vx: 0, vy: 0, ang: 0, flap: rnd() * TAU,
+        st: 'fly', t: 1.5 + rnd() * 2.5, sz: u * (.115 + i * .01),
+        col: bCols[i % bCols.length], ph: rnd() * TAU
+      });
+    }
+
+    // Iridescent teal-sapphire pond damselfly
+    damsel = {
+      x: W * .62, y: H * .42,
+      tx: W * .48, ty: H * .52,
+      vx: 0, vy: 0, ang: 0, wing: 0,
+      st: 'hover', t: 1.8 + rnd() * 2, ph: rnd() * TAU
+    };
+
     birds.forEach(function (o) { if (o.perch && o.perch.k === 'ground') o.perch = null, leave(o, 1); });
   }
 
   function soft(c, x, y, r, col, a) { var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(col, a)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
 
-  function stone(c, x, y, r, e, moss) {
-    var P = new Path2D(), n0 = rnd() * TAU, n1 = rnd() * TAU, i, a, rr, st = mix([150, 142, 128], [126, 120, 104], rnd()), hl = mix(st, [255, 250, 236], .4), dk = mix(st, [20, 26, 20], .45);
-    for (i = 0; i <= 36; i++) { a = i * TAU / 36; rr = r * (1 + .06 * Math.sin(2 * a + n0) + .04 * Math.sin(3 * a + n1)); P[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr * e); }
-    P.closePath();
-    c.save(); c.shadowColor = 'rgba(18,26,18,.38)'; c.shadowBlur = 8 * DPR; c.shadowOffsetX = 3 * DPR; c.shadowOffsetY = 5 * DPR; c.fillStyle = css(st); c.fill(P); c.restore();
-    c.save(); c.clip(P);
-    var g = c.createRadialGradient(x - r * .35, y - r * .4 * e, r * .05, x + r * .1, y + r * .1, r * 1.2);
-    g.addColorStop(0, css(hl)); g.addColorStop(.5, css(st)); g.addColorStop(1, css(dk)); c.fillStyle = g; c.fill(P);
-    for (i = 0; i < 6; i++) soft(c, x + (rnd() - .5) * r * 1.4, y + (rnd() - .5) * r * e * 1.4, r * (.25 + rnd() * .3), rnd() < .5 ? hl : dk, .14);
-    if (moss) { g = c.createLinearGradient(x, y - r * e, x, y - r * e * .2); g.addColorStop(0, 'rgba(118,146,70,.85)'); g.addColorStop(1, 'rgba(96,124,58,0)'); c.fillStyle = g; c.fill(P); for (i = 0; i < r * 2; i++) { a = rnd() * TAU; c.fillStyle = css(rnd() < .5 ? [142, 170, 84] : [74, 100, 46], .5); c.fillRect(x + Math.cos(a) * r * .7 * rnd(), y - r * e * (.4 + rnd() * .5), 1.1, 1.1); } }
-    g = c.createLinearGradient(x, y + r * e * .2, x, y + r * e); g.addColorStop(0, 'rgba(20,26,20,0)'); g.addColorStop(1, 'rgba(20,26,20,.3)'); c.fillStyle = g; c.fill(P);
-    for (i = 0; i < r; i++) { a = rnd() * TAU; var d = Math.sqrt(rnd()) * r * .9; c.fillStyle = css(rnd() < .5 ? dk : hl, .25); c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * e, .9, .9); }
-    soft(c, x - r * .38, y - r * .44 * e, r * .22, [255, 255, 250], .3);
+  // Dual-layer ground-hue shadow (cool blue-teal cast + tight darkest contact AO crease)
+  function contactAO(c, x, y, rx, ry, castAlpha, coreAlpha) {
+    // 1. Soft directional cast shadow tinted from grass toward cool blue-teal
+    c.save(); c.translate(x + rx * .12, y + ry * .22); c.scale(1, ry / rx);
+    soft(c, 0, 0, rx * 1.24, [18, 42, 34], castAlpha == null ? .3 : castAlpha);
     c.restore();
-    c.strokeStyle = css(dk, .45); c.lineWidth = .7; c.stroke(P);
+    // 2. Tight darkest contact crease directly beneath footprint
+    c.save(); c.translate(x, y + ry * .05); c.scale(1, (ry * .68) / (rx * .94));
+    soft(c, 0, 0, rx * .94, [12, 24, 18], coreAlpha == null ? .48 : coreAlpha);
+    c.restore();
+  }
+
+  // Foreground grass, clover & fallen petal tuck drawn OVER the lower rim of grounded props
+  function tuckGrass(c, x, y, span, count, scale) {
+    var G = [[78, 114, 46], [106, 144, 58], [134, 168, 74], [62, 94, 38], [156, 182, 88]];
+    var sc = scale || 1, i;
+    for (i = 0; i < count; i++) {
+      var u0 = (i / Math.max(1, count - 1) - .5) * 2 + (rnd() - .5) * .18;
+      var gx = x + u0 * span * .52;
+      var gy = y + Math.sqrt(Math.max(0, 1 - Math.min(1, u0 * u0))) * span * .11 + (rnd() - .5) * 3.5;
+      var len = (6 + rnd() * 9) * sc * (1 - Math.abs(u0) * .22);
+      var lean = u0 * .42 + (rnd() - .5) * .55;
+      c.strokeStyle = css(G[rnd() * G.length | 0], .72 + rnd() * .25);
+      c.lineWidth = (1 + rnd() * .9) * sc;
+      c.beginPath();
+      c.moveTo(gx, gy + 2);
+      c.quadraticCurveTo(gx + lean * len * .35, gy - len * .55, gx + lean * len, gy - len);
+      c.stroke();
+    }
+    // Occasional cute 3-leaf clover tucked in front
+    if (span > 26 && rnd() < .85) {
+      var cx0 = x + (rnd() - .5) * span * .65, cy0 = y + span * .09;
+      clover(c, cx0, cy0, (3.2 + rnd() * 1.8) * sc);
+    }
+  }
+
+  function clover(c, x, y, r) {
+    c.save(); c.translate(x, y);
+    for (var k = 0; k < 3; k++) {
+      var a = k * TAU / 3 - PI / 2 + (rnd() - .5) * .3;
+      c.fillStyle = css(k === 1 ? [116, 156, 66] : [86, 128, 52], .88);
+      c.beginPath();
+      c.ellipse(Math.cos(a) * r * .72, Math.sin(a) * r * .55, r * .62, r * .46, a, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = 'rgba(206,226,140,.45)'; c.beginPath(); c.arc(0, 0, r * .22, 0, TAU); c.fill();
+    c.restore();
+  }
+
+  function stone(c, x, y, r, e, moss, waterEdge) {
+    var P = new Path2D(), n0 = rnd() * TAU, n1 = rnd() * TAU, i, a, rr;
+    var st = mix([162, 150, 132], [128, 122, 108], rnd());
+    var hl = mix(st, [255, 248, 230], .42), dk = mix(st, [24, 34, 28], .48);
+    for (i = 0; i <= 36; i++) { a = i * TAU / 36; rr = r * (1 + .065 * Math.sin(2 * a + n0) + .042 * Math.sin(3 * a + n1)); P[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr * e); }
+    P.closePath();
+
+    // Soft inverted reflection in the pond water above shoreline boulders
+    if (waterEdge) {
+      c.save(); c.translate(x, y - r * e * 1.12); c.scale(1, .45);
+      soft(c, 0, 0, r * 1.05, [34, 62, 56], .28);
+      c.restore();
+      c.strokeStyle = 'rgba(232,246,238,.26)'; c.lineWidth = 1.2;
+      c.beginPath(); c.ellipse(x, y - r * e * .72, r * .88, r * e * .26, 0, PI * 1.08, PI * 1.92); c.stroke();
+    }
+
+    // Dual-layer cool ground-hue shadow + tight contact AO crease
+    contactAO(c, x, y + r * e * .45, r * 1.02, r * e * .62, .28, .44);
+
+    c.save(); c.clip(P);
+    var g = c.createRadialGradient(x - r * .35, y - r * .42 * e, r * .05, x + r * .1, y + r * .1, r * 1.22);
+    g.addColorStop(0, css(hl)); g.addColorStop(.52, css(st)); g.addColorStop(1, css(dk)); c.fillStyle = g; c.fill(P);
+    for (i = 0; i < 6; i++) soft(c, x + (rnd() - .5) * r * 1.4, y + (rnd() - .5) * r * e * 1.4, r * (.25 + rnd() * .3), rnd() < .5 ? hl : dk, .14);
+    if (moss) {
+      g = c.createLinearGradient(x, y - r * e, x, y - r * e * .1);
+      g.addColorStop(0, 'rgba(116,152,66,.9)'); g.addColorStop(.7, 'rgba(92,126,52,.45)'); g.addColorStop(1, 'rgba(84,116,48,0)');
+      c.fillStyle = g; c.fill(P);
+      for (i = 0; i < r * 2.2; i++) { a = rnd() * TAU; c.fillStyle = css(rnd() < .5 ? [146, 178, 86] : [68, 102, 44], .55); c.fillRect(x + Math.cos(a) * r * .72 * rnd(), y - r * e * (.35 + rnd() * .55), 1.2, 1.2); }
+    }
+    // Wet darkening near pond waterline + warm sunlit grass bounce on lower edge
+    if (waterEdge) {
+      g = c.createLinearGradient(x, y - r * e, x, y - r * e * .35);
+      g.addColorStop(0, 'rgba(24,42,38,.36)'); g.addColorStop(1, 'rgba(24,42,38,0)');
+      c.fillStyle = g; c.fill(P);
+    }
+    g = c.createLinearGradient(x, y + r * e * .15, x, y + r * e);
+    g.addColorStop(0, 'rgba(20,30,22,0)'); g.addColorStop(.68, 'rgba(20,30,22,.34)'); g.addColorStop(1, 'rgba(120,148,68,.24)');
+    c.fillStyle = g; c.fill(P);
+    for (i = 0; i < r; i++) { a = rnd() * TAU; var d = Math.sqrt(rnd()) * r * .9; c.fillStyle = css(rnd() < .5 ? dk : hl, .24); c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * e, .9, .9); }
+    soft(c, x - r * .36, y - r * .44 * e, r * .24, [255, 252, 240], .32);
+    c.restore();
+    c.strokeStyle = css(dk, .38); c.lineWidth = .7; c.stroke(P);
+  }
+
+  // Flat weathered courtyard stepping flagstone deeply recessed into the garden soil
+  function flagstone(c, x, y, rx, ry) {
+    var P = new Path2D(), n0 = rnd() * TAU, i, a;
+    for (i = 0; i <= 32; i++) {
+      a = i * TAU / 32;
+      var k = 1 + .08 * Math.sin(2 * a + n0) + .05 * Math.cos(3 * a + n0 * 1.4) + .03 * Math.sin(5 * a + n0);
+      P[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k);
+    }
+    P.closePath();
+    // Recessed soil rim around sunken stone (so it reads embedded IN the earth, not sitting on top)
+    contactAO(c, x, y + ry * .12, rx * 1.07, ry * 1.04, .24, .42);
+    c.save(); c.clip(P);
+    var g = c.createRadialGradient(x - rx * .24, y - ry * .32, rx * .08, x, y, rx * 1.15);
+    g.addColorStop(0, 'rgb(198,184,154)'); g.addColorStop(.52, 'rgb(168,154,126)'); g.addColorStop(1, 'rgb(112,106,84)');
+    c.fillStyle = g; c.fill(P);
+    // Warm sandstone mineral speckles + subtle moss encroaching from the edges
+    for (i = 0; i < 6; i++) soft(c, x + (rnd() - .5) * rx * 1.35, y + (rnd() - .5) * ry * 1.2, rx * (.22 + rnd() * .26), rnd() < .45 ? [218, 206, 178] : [94, 122, 62], .22);
+    g = c.createLinearGradient(x, y - ry, x, y + ry);
+    g.addColorStop(0, 'rgba(92,124,56,.42)'); g.addColorStop(.32, 'rgba(92,124,56,0)'); g.addColorStop(.78, 'rgba(28,44,26,0)'); g.addColorStop(1, 'rgba(42,68,36,.38)');
+    c.fillStyle = g; c.fill(P);
+    // Delicate natural stone hairline fissure
+    c.strokeStyle = 'rgba(76,68,52,.28)'; c.lineWidth = .8;
+    c.beginPath(); c.moveTo(x - rx * .45, y - ry * .1); c.quadraticCurveTo(x - rx * .05, y + ry * .18, x + rx * .38, y - ry * .05); c.stroke();
+    c.restore();
+    c.strokeStyle = 'rgba(64,68,48,.34)'; c.lineWidth = .7; c.stroke(P);
+    // Grass wrapping front & slight flanks so the slab looks genuinely sunk into the lawn
+    tuckGrass(c, x, y + ry * .62, rx * 2.1, 22, .92);
+    tuckGrass(c, x - rx * .85, y + ry * .1, rx * .55, 6, .78);
+    tuckGrass(c, x + rx * .85, y + ry * .1, rx * .55, 6, .78);
   }
 
   function leaf(c, x, y, len, wid, a, col, veins) {
@@ -62,119 +236,389 @@
     var P = new Path2D(); P.moveTo(0, 0); P.bezierCurveTo(len * .25, -wid, len * .72, -wid * .9, len, 0); P.bezierCurveTo(len * .72, wid * .9, len * .25, wid, 0, 0);
     c.fillStyle = css(col); c.fill(P);
     c.save(); c.clip(P);
-    var g = c.createLinearGradient(0, -wid, 0, wid); g.addColorStop(0, 'rgba(255,255,230,.22)'); g.addColorStop(.5, 'rgba(255,255,230,0)'); g.addColorStop(1, 'rgba(10,30,10,.28)'); c.fillStyle = g; c.fill(P);
+    var g = c.createLinearGradient(0, -wid, 0, wid); g.addColorStop(0, 'rgba(255,255,230,.24)'); g.addColorStop(.5, 'rgba(255,255,230,0)'); g.addColorStop(1, 'rgba(10,30,10,.3)'); c.fillStyle = g; c.fill(P);
     c.strokeStyle = css(mix(col, [230, 240, 190], .45), .55); c.lineWidth = Math.max(.6, wid * .07); c.beginPath(); c.moveTo(len * .04, 0); c.quadraticCurveTo(len * .5, -wid * .08, len * .96, 0); c.stroke();
     c.lineWidth = Math.max(.4, wid * .04); c.beginPath();
     for (var i = 1; i <= veins; i++) { var t = i / (veins + 1); [-1, 1].forEach(function (s) { c.moveTo(len * t, -wid * .04 * t); c.quadraticCurveTo(len * (t + .06), s * wid * .45, len * (t + .14), s * wid * .78 * Math.sin(Math.PI * Math.min(1, t + .12))); }); }
     c.stroke(); c.restore();
-    c.strokeStyle = css(mix(col, [10, 30, 10], .45), .4); c.lineWidth = .6; c.stroke(P);
+    c.strokeStyle = css(mix(col, [10, 30, 10], .45), .35); c.lineWidth = .6; c.stroke(P);
     c.restore();
   }
 
+  // Lush arching sword fern frond (adds tropical courtyard softness around rocks & hibiscus)
+  function fern(c, x, y, len, ang, col) {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    var curve = len * .16;
+    c.strokeStyle = css(mix(col, [24, 52, 22], .35), .75); c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * .5, -curve, len, 0); c.stroke();
+    var steps = 9;
+    for (var i = 1; i < steps; i++) {
+      var t = i / steps, px = len * t, py = -curve * 4 * t * (1 - t);
+      var pinna = len * .22 * Math.sin(t * PI) * (.85 + (i % 2) * .12);
+      var c0 = mix(col, [168, 198, 92], t * .38);
+      [-1, 1].forEach(function (sd) {
+        c.fillStyle = css(c0, .9);
+        c.beginPath();
+        c.ellipse(px + pinna * .28, py + sd * pinna * .52, pinna * .62, pinna * .2, sd * .95 - .25, 0, TAU);
+        c.fill();
+      });
+    }
+    c.restore();
+  }
+
+  // Fluffy golden-saffron Indian marigold (genda) nestled in serrated green leaves
+  function marigold(c, x, y, r, deep) {
+    contactAO(c, x, y + r * .42, r * 1.1, r * .48, .24, .34);
+    for (var j = 0; j < 5; j++) {
+      var la = j * TAU / 5 + rnd() * .5;
+      leaf(c, x, y + r * .1, r * 1.35, r * .36, la, mix([52, 96, 40], [88, 134, 54], rnd()), 1);
+    }
+    var outer = deep ? [228, 108, 22] : [244, 152, 26];
+    var mid = deep ? [246, 154, 34] : [252, 194, 48];
+    var core = [255, 228, 104];
+    var ringsN = [[10, r * .92, outer], [8, r * .64, mid], [6, r * .36, core]];
+    ringsN.forEach(function (rg, idx) {
+      var n = rg[0], rr = rg[1], col = rg[2];
+      for (var i = 0; i < n; i++) {
+        var a = i * TAU / n + idx * .38;
+        c.fillStyle = css(mix(col, [180, 62, 12], (i % 2) * .12), .96);
+        c.beginPath();
+        c.ellipse(x + Math.cos(a) * rr * .52, y + Math.sin(a) * rr * .42, rr * .44, rr * .3, a, 0, TAU);
+        c.fill();
+      }
+    });
+    soft(c, x - r * .18, y - r * .18, r * .42, [255, 248, 196], .45);
+    L.blooms.push({ x: x, y: y });
+  }
+
+  // Fragrant star jasmine (mogra) cluster
+  function jasmine(c, x, y, r) {
+    c.save(); c.translate(x, y);
+    for (var p = 0; p < 5; p++) {
+      var a = p * TAU / 5 - PI / 2;
+      c.fillStyle = 'rgba(252,250,240,.94)';
+      c.beginPath();
+      c.ellipse(Math.cos(a) * r * .72, Math.sin(a) * r * .6, r * .62, r * .28, a, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = 'rgba(232,208,108,.95)'; c.beginPath(); c.arc(0, 0, r * .24, 0, TAU); c.fill();
+    c.restore();
+  }
+
+  // Rose-pink Indian periwinkle (sadabahar)
+  function periwinkle(c, x, y, r) {
+    contactAO(c, x, y + r * .3, r * .9, r * .4, .18, .25);
+    for (var k = 0; k < 3; k++) leaf(c, x, y + r * .1, r * 1.15, r * .42, k * 2.1 + .3, [64, 114, 52], 1);
+    c.save(); c.translate(x, y);
+    for (var p = 0; p < 5; p++) {
+      var a = p * TAU / 5 + .2;
+      var g = c.createRadialGradient(0, 0, r * .1, Math.cos(a) * r * .6, Math.sin(a) * r * .5, r * .95);
+      g.addColorStop(0, 'rgb(206,56,110)'); g.addColorStop(.32, 'rgb(242,148,178)'); g.addColorStop(1, 'rgb(252,196,214)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(Math.cos(a) * r * .64, Math.sin(a) * r * .54, r * .58, r * .38, a, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = 'rgb(168,26,76)'; c.beginPath(); c.arc(0, 0, r * .22, 0, TAU); c.fill();
+    c.fillStyle = 'rgb(254,238,166)'; c.beginPath(); c.arc(0, 0, r * .09, 0, TAU); c.fill();
+    c.restore();
+    L.blooms.push({ x: x, y: y });
+  }
+
+  // Cozy mossy terracotta pot accent tucked near right-bank ferns
+  function gardenUrn(c) {
+    if (!L.urn) return;
+    var x = L.urn.x, y = L.urn.y, s = L.urn.s;
+    contactAO(c, x, y + s * .42, s * 1.05, s * .46, .3, .46);
+    c.save(); c.translate(x, y); c.rotate(.14);
+    var P = new Path2D();
+    P.moveTo(-s * .52, -s * .45);
+    P.bezierCurveTo(-s * .82, 0, -s * .68, s * .55, -s * .38, s * .62);
+    P.lineTo(s * .38, s * .62);
+    P.bezierCurveTo(s * .68, s * .55, s * .82, 0, s * .52, -s * .45);
+    P.closePath();
+    var g = c.createLinearGradient(-s * .7, 0, s * .7, 0);
+    g.addColorStop(0, 'rgb(206,122,78)'); g.addColorStop(.52, 'rgb(174,90,54)'); g.addColorStop(1, 'rgb(112,52,32)');
+    c.fillStyle = g; c.fill(P);
+    c.save(); c.clip(P);
+    soft(c, -s * .35, s * .25, s * .45, [104, 140, 60], .38);
+    c.restore();
+    c.fillStyle = 'rgb(186,102,62)'; c.beginPath(); c.ellipse(0, -s * .46, s * .58, s * .17, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgb(88,46,28)'; c.beginPath(); c.ellipse(0, -s * .45, s * .44, s * .11, 0, 0, TAU); c.fill();
+    c.restore();
+    // Tiny trailing jasmine sprigs spilling from the urn rim
+    leaf(c, x - s * .2, y - s * .4, s * .65, s * .26, -2.1, [82, 134, 56], 2);
+    leaf(c, x + s * .12, y - s * .42, s * .6, s * .24, -.7, [98, 148, 64], 2);
+    jasmine(c, x - s * .12, y - s * .54, s * .22);
+    jasmine(c, x + s * .22, y - s * .44, s * .19);
+    tuckGrass(c, x, y + s * .46, s * 2.1, 16, .95);
+  }
+
   function hibiscus(c, x, y, r, a) {
-    c.save(); c.translate(x, y); c.rotate(a); c.scale(1, .82);
+    c.save(); c.translate(x, y); c.rotate(a); c.scale(1, .84);
+    soft(c, 2, 4, r * 1.15, [18, 44, 24], .26);
     for (var i = 0; i < 5; i++) {
       c.save(); c.rotate(i * TAU / 5 + .3);
       var P = new Path2D(); P.moveTo(0, 0); P.bezierCurveTo(r * .2, -r * .5, r * 1.05, -r * .62, r * 1.02, -r * .05); P.bezierCurveTo(r * 1.05, r * .3, r * .5, r * .42, 0, 0);
-      var g = c.createRadialGradient(0, 0, r * .05, 0, 0, r * 1.05); g.addColorStop(0, 'rgb(120,10,34)'); g.addColorStop(.22, 'rgb(196,28,48)'); g.addColorStop(.8, 'rgb(222,52,58)'); g.addColorStop(1, 'rgb(240,104,96)');
+      var g = c.createRadialGradient(0, 0, r * .05, 0, 0, r * 1.05); g.addColorStop(0, 'rgb(122,12,36)'); g.addColorStop(.24, 'rgb(202,32,52)'); g.addColorStop(.78, 'rgb(228,58,64)'); g.addColorStop(1, 'rgb(246,118,108)');
       c.fillStyle = g; c.fill(P);
-      c.strokeStyle = 'rgba(120,10,30,.35)'; c.lineWidth = .6; c.beginPath();
+      c.strokeStyle = 'rgba(120,10,30,.32)'; c.lineWidth = .6; c.beginPath();
       for (var k = -2; k <= 2; k++) { c.moveTo(r * .15, 0); c.quadraticCurveTo(r * .5, k * r * .08, r * .92, k * r * .14 - r * .08); }
-      c.stroke(); c.strokeStyle = 'rgba(255,170,160,.5)'; c.lineWidth = .8; c.stroke(P); c.restore();
+      c.stroke(); c.strokeStyle = 'rgba(255,186,174,.48)'; c.lineWidth = .75; c.stroke(P); c.restore();
     }
     c.restore();
     var ex = x + Math.cos(a - .5) * r * 1.15, ey = y + Math.sin(a - .5) * r * 1.15 * .82 - r * .2;
-    c.strokeStyle = 'rgb(246,214,196)'; c.lineWidth = Math.max(1, r * .07); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + ex) / 2, (y + ey) / 2 - r * .15, ex, ey); c.stroke();
-    for (i = 0; i < 9; i++) { var t = .55 + i * .05; c.fillStyle = 'rgb(250,206,70)'; c.beginPath(); c.arc(x + (ex - x) * t + Math.sin(i * 2) * r * .08, y + (ey - y) * t + Math.cos(i * 2) * r * .08, r * .04, 0, TAU); c.fill(); }
-    c.fillStyle = 'rgb(200,30,50)'; for (i = 0; i < 5; i++) { c.beginPath(); c.arc(ex + Math.cos(i * 1.26) * r * .06, ey + Math.sin(i * 1.26) * r * .06, r * .035, 0, TAU); c.fill(); }
+    c.strokeStyle = 'rgb(248,220,202)'; c.lineWidth = Math.max(1, r * .07); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + ex) / 2, (y + ey) / 2 - r * .15, ex, ey); c.stroke();
+    for (i = 0; i < 9; i++) { var t = .55 + i * .05; c.fillStyle = 'rgb(252,212,74)'; c.beginPath(); c.arc(x + (ex - x) * t + Math.sin(i * 2) * r * .08, y + (ey - y) * t + Math.cos(i * 2) * r * .08, r * .042, 0, TAU); c.fill(); }
+    c.fillStyle = 'rgb(206,32,52)'; for (i = 0; i < 5; i++) { c.beginPath(); c.arc(ex + Math.cos(i * 1.26) * r * .06, ey + Math.sin(i * 1.26) * r * .06, r * .036, 0, TAU); c.fill(); }
     return [ex, ey];
   }
 
   function bake() {
     var c = bx, i, x, y, P = new Path2D(), E = new Path2D();
+    var style = window.SceneArt && window.SceneArt.style || 'plate';
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H); c.lineJoin = c.lineCap = 'round';
+    if (style === 'tone') c.filter = 'sepia(.58) saturate(.74) contrast(.97)';
+    else if (style === 'ink') c.filter = 'grayscale(.8) contrast(1.22)';
+    else c.filter = 'none';
+
     P.moveTo(-20, H + 20);
     for (x = -20; x <= W + 26; x += 6) { E[x > -20 ? 'lineTo' : 'moveTo'](x, top(x)); P.lineTo(x, top(x)); }
     P.lineTo(W + 26, H + 20); P.closePath();
-    [[14, .07], [8, .12], [3.5, .24]].forEach(function (s) { c.strokeStyle = 'rgba(232,242,232,' + s[1] + ')'; c.lineWidth = s[0]; c.stroke(E); });
-    var g = c.createLinearGradient(0, H - bh * 1.15, 0, H); g.addColorStop(0, 'rgb(80,74,52)'); g.addColorStop(.16, 'rgb(96,110,58)'); g.addColorStop(.55, 'rgb(108,134,64)'); g.addColorStop(1, 'rgb(88,116,52)');
-    c.fillStyle = g; c.fill(P);
-    c.save(); c.clip(P);
-    for (i = 0; i < W * bh / 2600; i++) { x = rnd() * W; y = top(x) + rnd() * bh; soft(c, x, y, u * (.3 + rnd() * .6), rnd() < .3 ? [128, 112, 74] : rnd() < .5 ? [132, 160, 80] : [70, 96, 44], .22); }
-    soft(c, L.bowl.x, L.bowl.y + L.bowl.r * .2, L.bowl.r * 1.6, [122, 104, 70], .3);
-    var G = [[86, 120, 48], [112, 148, 62], [138, 168, 78], [72, 100, 40], [158, 176, 92]];
-    for (i = 0; i < W * bh / 22; i++) {
-      x = rnd() * W; var yt = top(x); y = yt + 4 + rnd() * (H - yt); var k = Math.min(1, (y - yt) / bh), len = (3 + rnd() * 5) * (.7 + k * .9), lean = (rnd() - .5) * .8;
-      c.strokeStyle = css(G[rnd() * G.length | 0], .55 + rnd() * .4); c.lineWidth = .7 + k * .7;
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + lean * len * .3, y - len * .6, x + lean * len, y - len); c.stroke();
-    }
-    for (i = 0; i < W / 40; i++) { x = rnd() * W; y = top(x) + bh * (.3 + rnd() * .6); c.fillStyle = 'rgba(246,244,232,.85)'; for (var p = 0; p < 6; p++) { c.beginPath(); c.ellipse(x + Math.cos(p) * 2.2, y + Math.sin(p) * 1.4, 1.6, .9, p, 0, TAU); c.fill(); } c.fillStyle = 'rgb(236,190,60)'; c.beginPath(); c.arc(x, y, 1.2, 0, TAU); c.fill(); }
-    c.restore();
-    for (x = -u * .2; x < W + u * .3;) { var r = u * (.14 + rnd() * .2); if (x > L.shrub.x + L.shrub.w * .45 || rnd() < .4) stone(c, x, top(x) + r * .22, r, .6 + rnd() * .2, rnd() < .55); x += r * (1.2 + rnd() * 1.1); }
 
-    // The cat's warm stone, the diya's, and the bowl.
-    stone(c, L.cat.x - L.cat.s * .02, L.cat.y - L.cat.s * .02, L.cat.s * .62, .3, false);
-    stone(c, L.diya.x, L.diya.y, u * .3, .38, false);
-    bowl(c); diya(c);
+    // Soft shoreline water-lap & shallow moss transition
+    [[18, .06], [10, .12], [4, .22]].forEach(function (s) { c.strokeStyle = 'rgba(228,242,232,' + s[1] + ')'; c.lineWidth = s[0]; c.stroke(E); });
+    var g = c.createLinearGradient(0, H - bh * 1.15, 0, H);
+    g.addColorStop(0, 'rgb(68,78,52)');
+    g.addColorStop(.14, 'rgb(90,114,56)');
+    g.addColorStop(.52, 'rgb(112,140,66)');
+    g.addColorStop(.86, 'rgb(92,122,54)');
+    g.addColorStop(1, 'rgb(74,102,44)');
+    c.fillStyle = g; c.fill(P);
+
+    // Wet-on-wet watercolor lawn washes & sunlit patches
+    c.save(); c.clip(P);
+    for (i = 0; i < W * bh / 2100; i++) {
+      x = rnd() * W; y = top(x) + rnd() * bh;
+      soft(c, x, y, u * (.32 + rnd() * .68), rnd() < .26 ? [146, 134, 82] : rnd() < .58 ? [144, 174, 84] : [58, 92, 46], .24);
+    }
+    // Warm sunlit earth halo around birdbath, diya, and cat stone
+    soft(c, L.bowl.x, L.bowl.y + L.bowl.r * .25, L.bowl.r * 1.75, [132, 114, 74], .26);
+    soft(c, L.cat.x, L.cat.y + L.cat.s * .1, L.cat.s * 1.25, [148, 168, 84], .22);
+
+    // Rich layered grass texture following the bank's gradation
+    var G = [[78, 114, 46], [108, 144, 58], [138, 170, 76], [62, 94, 40], [160, 182, 92]];
+    for (i = 0; i < W * bh / 19; i++) {
+      x = rnd() * W; var yt = top(x); y = yt + 3 + rnd() * (H - yt);
+      var k = Math.min(1, (y - yt) / bh), len = (3.5 + rnd() * 6) * (.7 + k * 1.05), lean = (rnd() - .5) * .85;
+      c.strokeStyle = css(G[rnd() * G.length | 0], .55 + rnd() * .4); c.lineWidth = .7 + k * .75;
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + lean * len * .32, y - len * .6, x + lean * len, y - len); c.stroke();
+    }
+    // Tiny lawn clover & wild daisy specks
+    for (i = 0; i < W / 55; i++) {
+      x = rnd() * W; y = top(x) + bh * (.25 + rnd() * .65);
+      if (rnd() < .5) clover(c, x, y, 2.8 + rnd() * 1.6);
+      else jasmine(c, x, y, 2.6 + rnd() * 1.2);
+    }
+    c.restore();
+
+    // Arching sword ferns peeking from behind the shoreline rocks
+    var fernSpots = W < 640 ? [.19, .68, .92] : [.17, .33, .62, .77, .93];
+    fernSpots.forEach(function (fx0) {
+      var fx = W * fx0, fy = top(fx) + 8;
+      fern(c, fx, fy, u * (.52 + rnd() * .24), -PI * .78 + rnd() * .3, [58, 108, 46]);
+      fern(c, fx + 4, fy + 2, u * (.46 + rnd() * .22), -PI * .28 + rnd() * .3, [76, 128, 54]);
+    });
+
+    // Organic boulder clusters along the shoreline (varied sizes + wet water reflections + tucked grass)
+    var shoreStones = [];
+    for (x = -u * .15; x < W + u * .25;) {
+      var cluster = rnd() < .55;
+      var r = u * (cluster ? (.17 + rnd() * .16) : (.1 + rnd() * .1));
+      var sy0 = top(x) + r * .18;
+      if (x > L.shrub.x + L.shrub.w * .38 || rnd() < .45) {
+        stone(c, x, sy0, r, .54 + rnd() * .22, rnd() < .65, true);
+        shoreStones.push([x, sy0, r]);
+        if (cluster && rnd() < .65) {
+          var r2 = r * (.48 + rnd() * .24);
+          stone(c, x + r * .88, top(x + r * .88) + r2 * .28, r2, .56 + rnd() * .18, rnd() < .5, true);
+          shoreStones.push([x + r * .88, top(x + r * .88) + r2 * .28, r2]);
+        }
+      }
+      x += r * (cluster ? (1.45 + rnd() * 1.1) : (1.35 + rnd() * 1.4));
+    }
+    // Foreground grass tufts tucking organically in front of shoreline stones
+    shoreStones.forEach(function (st0) {
+      if (rnd() < .75) tuckGrass(c, st0[0], st0[1] + st0[2] * .36, st0[2] * 1.65, 9, .82);
+    });
+
+    // Recessed mossy courtyard flagstones leading gently across the lawn
+    if (W >= 540) {
+      var f1x = (L.diya.x + L.bowl.x) * .52, f2x = (L.bowl.x + L.cat.x) * .5;
+      flagstone(c, f1x, top(f1x) + bh * .74, u * .34, u * .14);
+      flagstone(c, f2x, top(f2x) + bh * .68, u * .38, u * .15);
+    }
+
+    // Cozy courtyard flower beds (marigolds, rose periwinkle, star jasmine) — clear of birdbath & cat
+    var flwY = function (px, frac) { return top(px) + bh * frac; };
+    marigold(c, L.diya.x + u * .58, flwY(L.diya.x + u * .58, .48), u * .13, false);
+    marigold(c, L.diya.x + u * .74, flwY(L.diya.x + u * .74, .58), u * .105, true);
+    if (W >= 560) {
+      periwinkle(c, L.bowl.x + L.bowl.r * 1.45, flwY(L.bowl.x + L.bowl.r * 1.45, .36), u * .115);
+      periwinkle(c, L.bowl.x + L.bowl.r * 1.68, flwY(L.bowl.x + L.bowl.r * 1.68, .46), u * .095);
+      marigold(c, L.cat.x - L.cat.s * .85, flwY(L.cat.x - L.cat.s * .85, .28), u * .115, false);
+      periwinkle(c, L.cat.x - L.cat.s * .98, flwY(L.cat.x - L.cat.s * .98, .42), u * .095);
+    }
+    if (W >= 820) {
+      marigold(c, L.bowl.x - L.bowl.r * 1.38, flwY(L.bowl.x - L.bowl.r * 1.38, .28), u * .11, true);
+      jasmine(c, L.bowl.x - L.bowl.r * 1.18, flwY(L.bowl.x - L.bowl.r * 1.18, .24), u * .07);
+      jasmine(c, L.bowl.x + L.bowl.r * 1.25, flwY(L.bowl.x + L.bowl.r * 1.25, .26), u * .07);
+    }
+
+    // The cat's sun-warmed courtyard sandstone slab, the diya's stone, the terracotta urn, the birdbath, and the hibiscus shrub.
+    flagstone(c, L.cat.x - L.cat.s * .02, L.cat.y - L.cat.s * .02, L.cat.s * .64, L.cat.s * .21);
+    tuckGrass(c, L.cat.x - L.cat.s * .02, L.cat.y + L.cat.s * .14, L.cat.s * 1.28, 24, 1.05);
+    jasmine(c, L.cat.x - L.cat.s * .64, L.cat.y + L.cat.s * .12, u * .065);
+
+    stone(c, L.diya.x, L.diya.y, u * .34, .4, true, false);
+    tuckGrass(c, L.diya.x, L.diya.y + u * .1, u * .72, 14, .88);
+    // Tiny marigold petals scattered around the diya stone
+    for (i = 0; i < 4; i++) {
+      c.fillStyle = i % 2 ? 'rgba(248,184,48,.88)' : 'rgba(232,116,34,.84)';
+      c.beginPath(); c.ellipse(L.diya.x + (rnd() - .5) * u * .52, L.diya.y + u * .08 + (rnd() - .5) * u * .12, 3, 1.8, rnd() * PI, 0, TAU); c.fill();
+    }
+
+    gardenUrn(c);
+    bowl(c);
+    diya(c);
     shrub(c);
+
+    // Kazuo Oga camera-foreground depth pass: slightly richer blades along the very bottom rim
+    for (i = 0; i < Math.round(W / 18); i++) {
+      x = rnd() * W;
+      var flen = 8 + rnd() * 11, flean = (rnd() - .5) * .6;
+      c.strokeStyle = css(G[rnd() * G.length | 0], .55 + rnd() * .3);
+      c.lineWidth = 1.2 + rnd() * .9;
+      c.beginPath(); c.moveTo(x, H + 2); c.quadraticCurveTo(x + flean * flen * .4, H - flen * .55, x + flean * flen, H - flen); c.stroke();
+    }
+    c.filter = 'none';
   }
 
   function bowl(c) {
-    var B = L.bowl, x = B.x, y = B.y, rx = B.r, ry = rx * .34, d = rx * .3, g;
-    c.save(); c.translate(x + rx * .18, y + d + ry * .4); c.scale(1, .32); soft(c, 0, 0, rx * 1.25, [20, 28, 18], .4); c.restore();
-    c.beginPath(); c.moveTo(x - rx, y); c.bezierCurveTo(x - rx * .95, y + d + ry, x + rx * .95, y + d + ry, x + rx, y); c.closePath();
-    g = c.createLinearGradient(x - rx, 0, x + rx, 0); g.addColorStop(0, 'rgb(208,124,78)'); g.addColorStop(.5, 'rgb(176,92,56)'); g.addColorStop(1, 'rgb(122,58,36)'); c.fillStyle = g; c.fill();
-    c.strokeStyle = 'rgba(250,200,160,.25)'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y + d * .55, rx * .93, ry * .9, 0, .2, PI - .2); c.stroke();
-    c.fillStyle = 'rgb(196,110,68)'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill();
-    c.fillStyle = 'rgb(128,60,38)'; c.beginPath(); c.ellipse(x, y + ry * .04, rx * .87, ry * .8, 0, 0, TAU); c.fill();
+    var B = L.bowl, x = B.x, y = B.y, rx = B.r, ry = rx * .34, d = rx * .31, g;
+    // Dual-layer ground-hue shadow + tight darkest contact crease directly under base
+    contactAO(c, x, y + d + ry * .28, rx * 1.12, ry * .96, .34, .52);
+
+    // Terracotta outer belly with subtle warm sunlit grass bounce at base
+    c.beginPath(); c.moveTo(x - rx, y); c.bezierCurveTo(x - rx * .94, y + d + ry, x + rx * .94, y + d + ry, x + rx, y); c.closePath();
+    g = c.createLinearGradient(x - rx, 0, x + rx, 0);
+    g.addColorStop(0, 'rgb(214,132,84)'); g.addColorStop(.48, 'rgb(180,96,58)'); g.addColorStop(1, 'rgb(116,54,34)');
+    c.fillStyle = g; c.fill();
+    // Base contact darkening + soft grass bounce tint on bottom edge
+    c.save(); c.clip();
+    g = c.createLinearGradient(x, y + d * .4, x, y + d + ry);
+    g.addColorStop(0, 'rgba(30,22,16,0)'); g.addColorStop(.72, 'rgba(30,22,16,.36)'); g.addColorStop(1, 'rgba(118,144,68,.26)');
+    c.fillStyle = g; c.fillRect(x - rx, y, rx * 2, d + ry + 6);
+    c.restore();
+
+    // Carved clay rim ridge
+    c.strokeStyle = 'rgba(252,212,172,.32)'; c.lineWidth = 1.1; c.beginPath(); c.ellipse(x, y + d * .55, rx * .92, ry * .88, 0, .2, PI - .2); c.stroke();
+    c.fillStyle = 'rgb(200,114,70)'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgb(122,56,36)'; c.beginPath(); c.ellipse(x, y + ry * .04, rx * .87, ry * .8, 0, 0, TAU); c.fill();
+
+    // Sky-tinted birdbath water with sunlit specular crescent
     B.water = { x: x, y: y + ry * .1, rx: rx * .8, ry: ry * .7 };
-    g = c.createLinearGradient(x, y - ry, x, y + ry); g.addColorStop(0, 'rgb(190,214,214)'); g.addColorStop(1, 'rgb(104,146,150)');
+    g = c.createLinearGradient(x, y - ry, x, y + ry); g.addColorStop(0, 'rgb(198,224,224)'); g.addColorStop(.55, 'rgb(142,182,186)'); g.addColorStop(1, 'rgb(96,138,144)');
     c.fillStyle = g; c.beginPath(); c.ellipse(B.water.x, B.water.y, B.water.rx, B.water.ry, 0, 0, TAU); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(B.water.x, B.water.y, B.water.rx * .7, B.water.ry * .55, 0, PI * 1.1, PI * 1.45); c.stroke();
-    c.strokeStyle = 'rgba(255,214,176,.7)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y, rx * .99, ry * .97, 0, PI * .95, PI * 1.6); c.stroke();
-    leaf(c, x + rx * .3, y + ry * .05, u * .2, u * .08, .4, [150, 140, 60], 3);
+    c.strokeStyle = 'rgba(255,255,255,.58)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(B.water.x, B.water.y, B.water.rx * .7, B.water.ry * .55, 0, PI * 1.1, PI * 1.48); c.stroke();
+    c.strokeStyle = 'rgba(255,220,182,.72)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y, rx * .99, ry * .97, 0, PI * .95, PI * 1.62); c.stroke();
+    leaf(c, x + rx * .3, y + ry * .05, u * .19, u * .075, .4, [152, 144, 62], 3);
+
+    // Small nestled pebbles + foreground grass blades & clover wrapping OVER the bottom terracotta belly!
+    stone(c, x - rx * .88, y + d + ry * .15, rx * .18, .55, true, false);
+    stone(c, x + rx * .82, y + d + ry * .22, rx * .14, .58, false, false);
+    tuckGrass(c, x, y + d + ry * .38, rx * 2.05, 28, 1.05);
     B.perch = [[x - rx * .9, y + ry * .1, 1], [x + rx * .9, y + ry * .1, -1], [x + rx * .25, y + ry * .95, -1]];
   }
 
   function diya(c) {
-    var x = L.diya.x, y = L.diya.y - u * .05, s = u * .2, g;
+    var x = L.diya.x, y = L.diya.y - u * .05, s = u * .21, g;
+    contactAO(c, x, y + s * .42, s * 1.05, s * .38, .26, .45);
     c.beginPath(); c.moveTo(x - s, y); c.bezierCurveTo(x - s, y + s * .65, x + s * .6, y + s * .65, x + s * 1.25, y - s * .08); c.quadraticCurveTo(x + s * .3, y - s * .3, x - s, y); c.closePath();
-    g = c.createLinearGradient(x - s, y - s * .3, x + s, y + s * .6); g.addColorStop(0, 'rgb(214,128,80)'); g.addColorStop(1, 'rgb(130,60,34)'); c.fillStyle = g; c.fill();
-    c.fillStyle = 'rgb(92,52,24)'; c.beginPath(); c.ellipse(x - s * .05, y - s * .05, s * .7, s * .16, 0, 0, TAU); c.fill();
-    c.strokeStyle = 'rgb(240,226,200)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + s * .7, y - s * .06); c.lineTo(x + s * 1.1, y - s * .2); c.stroke();
+    g = c.createLinearGradient(x - s, y - s * .3, x + s, y + s * .6); g.addColorStop(0, 'rgb(220,134,84)'); g.addColorStop(1, 'rgb(128,58,34)'); c.fillStyle = g; c.fill();
+    c.strokeStyle = 'rgba(255,216,174,.5)'; c.lineWidth = .9; c.beginPath(); c.moveTo(x - s * .92, y); c.quadraticCurveTo(x + s * .15, y - s * .24, x + s * 1.15, y - s * .08); c.stroke();
+    c.fillStyle = 'rgb(88,48,22)'; c.beginPath(); c.ellipse(x - s * .05, y - s * .05, s * .7, s * .16, 0, 0, TAU); c.fill();
+    c.strokeStyle = 'rgb(242,228,202)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + s * .7, y - s * .06); c.lineTo(x + s * 1.1, y - s * .2); c.stroke();
     L.diya.wick = [x + s * 1.12, y - s * .24];
   }
 
+  // Lush layered watercolor hibiscus shrub (replaces cropped static 1792 sticker)
   function shrub(c) {
-    var S0 = L.shrub, x0 = S0.x, i, lv = [], A = window.SceneArt;
-    if (A && A.has('hibiscus')) {
-      var D = A.hibiscus, hh = S0.h * .62, k = hh / D.h;
-      A.draw(c, 'hibiscus', { x: x0 + S0.w * .55, y: H + 2, h: hh * .8, style: A.style, dpr: DPR, flip: true });
-      A.draw(c, 'hibiscus', { x: x0 + S0.w * .2, y: H + 2, h: hh, style: A.style, dpr: DPR });
-      L.flowers = [[.3, .2], [.65, .38], [.45, .55]].slice(0, W < 700 ? 2 : 3).map(function (q) {
-        var fx = x0 + S0.w * .2 + (D.x0 + D.w * q[0]) * k, fy = H + (D.y0 + D.h * q[1]) * k; return { x: fx, y: fy, tip: [fx, fy], r: u * .26 };
-      });
-      L.shrubTop = [x0 + S0.w * .2, H + D.y0 * k];
-      return;
+    var S0 = L.shrub, x0 = S0.x, i, lv = [];
+    // Soft cool under-canopy cast shadow grounding the whole shrub into the lawn
+    contactAO(c, x0 + S0.w * .16, H - bh * .14, S0.w * .74, bh * .32, .34, .46);
+    // Arching ferns emerging from behind and around the shrub base
+    fern(c, x0 + S0.w * .4, H - bh * .18, u * .86, -.36, [52, 102, 42]);
+    fern(c, x0 + S0.w * .3, H - bh * .32, u * .78, -.78, [66, 118, 48]);
+    fern(c, x0 + S0.w * .46, H - bh * .06, u * .66, -.12, [46, 92, 38]);
+
+    // Subtle organic woody stems tucked INSIDE the lower canopy (never bare sticks)
+    c.strokeStyle = 'rgba(72,56,38,.78)'; c.lineWidth = 2.6;
+    for (i = 0; i < 5; i++) {
+      c.beginPath();
+      c.moveTo(x0 + (i - 2) * 7, H + 4);
+      c.quadraticCurveTo(x0 + (i - 2) * u * .18, H - S0.h * .28, x0 + (i - 1.8) * u * .3, H - S0.h * (.48 + rnd() * .28));
+      c.stroke();
     }
-    c.strokeStyle = 'rgb(82,66,46)'; c.lineWidth = 3;
-    for (i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x0 + (i - 2) * 4, H + 4); c.quadraticCurveTo(x0 + (i - 2) * u * .2, H - S0.h * .3, x0 + (i - 2) * u * .35, H - S0.h * (.55 + rnd() * .3)); c.stroke(); }
-    for (i = 0; i < 70; i++) { var a = -PI / 2 + (rnd() - .5) * 2.6, d = Math.sqrt(rnd()); lv.push([x0 + Math.cos(a) * S0.w * .55 * d, H - S0.h * .45 + Math.sin(a) * S0.h * .55 * d, a + (rnd() - .5) * .9]); }
-    lv.sort(function (p, q) { return p[1] - q[1]; }).forEach(function (p, i) { leaf(c, p[0], p[1], u * (.3 + rnd() * .14), u * (.15 + rnd() * .05), p[2], mix([44, 88, 40], [96, 150, 64], rnd() * .8 + (i / lv.length) * .2), 2); });
+    // Deep shaded lower-skirt foliage rooting the bush naturally into the lawn
+    for (i = 0; i < 34; i++) {
+      var la = -PI / 2 + (rnd() - .5) * 2.6, ld = .32 + rnd() * .68;
+      var lx0 = x0 + Math.cos(la) * S0.w * .44 * ld, ly0 = H - bh * .04 - rnd() * S0.h * .42;
+      leaf(c, lx0, ly0, u * (.26 + rnd() * .14), u * (.13 + rnd() * .05), la + (rnd() - .5) * .8, mix([28, 64, 30], [66, 114, 48], rnd()), 2);
+    }
+    // Main sunlit dome of serrated glossy hibiscus leaves
+    for (i = 0; i < 78; i++) {
+      var a = -PI / 2 + (rnd() - .5) * 2.5, d = Math.sqrt(rnd());
+      lv.push([x0 + Math.cos(a) * S0.w * .54 * d, H - S0.h * .44 + Math.sin(a) * S0.h * .5 * d, a + (rnd() - .5) * .9]);
+    }
+    lv.sort(function (p, q) { return p[1] - q[1]; }).forEach(function (p, idx) {
+      var t0 = idx / lv.length;
+      leaf(c, p[0], p[1], u * (.28 + rnd() * .15), u * (.14 + rnd() * .055), p[2], mix([36, 78, 36], [108, 162, 68], rnd() * .55 + t0 * .45), 2);
+    });
+
+    // Two tight coral-red hibiscus buds for botanical realism
+    [[.48, .58, -.4], [-.06, .84, -.9]].forEach(function (bd) {
+      var bx0 = x0 + S0.w * .48 * bd[0], by0 = H - S0.h * bd[1];
+      c.save(); c.translate(bx0, by0); c.rotate(bd[2]);
+      c.fillStyle = 'rgb(212,48,58)'; c.beginPath(); c.ellipse(0, 0, u * .11, u * .055, 0, 0, TAU); c.fill();
+      c.fillStyle = 'rgb(64,116,46)'; c.beginPath(); c.ellipse(-u * .08, 0, u * .055, u * .045, 0, 0, TAU); c.fill();
+      c.restore();
+    });
+
     L.flowers = [];
-    var n = W < 700 ? 2 : 3, spots = [[.3, .78], [-.2, .62], [.42, .45]];
+    var n = W < 640 ? 2 : 3, spots = [[.28, .76], [-.14, .58], [.44, .42]];
     for (i = 0; i < n; i++) {
-      var fx = x0 + S0.w * .5 * spots[i][0], fy = H - S0.h * spots[i][1], fr = u * .26, e = hibiscus(c, fx, fy, fr, -.6 + i * .4);
+      var fx = x0 + S0.w * .5 * spots[i][0], fy = H - S0.h * spots[i][1], fr = u * (.24 + (i === 0 ? .03 : 0));
+      var e = hibiscus(c, fx, fy, fr, -.6 + i * .42);
       L.flowers.push({ x: fx, y: fy, tip: e, r: fr });
+      L.blooms.push({ x: fx, y: fy });
     }
-    L.shrubTop = [x0 + S0.w * .18, H - S0.h * .97];
+    // Foreground grass & star jasmine tucking softly around the shrub base
+    jasmine(c, x0 + S0.w * .44, H - bh * .14, u * .08);
+    jasmine(c, x0 + S0.w * .56, H - bh * .19, u * .068);
+    tuckGrass(c, x0 + S0.w * .14, H - bh * .06, S0.w * 1.1, 24, 1.05);
+    L.shrubTop = [x0 + S0.w * .18, H - S0.h * .94];
   }
 
   // ---------- the guava branch ----------
   function branchArt() {
     var bw = Math.min(W * .55, u * 6.2), bhh = Math.min(H * .45, u * 4.2), c, i, pts = [];
+    var style = window.SceneArt && window.SceneArt.style || 'plate';
     L.pivot = [-u * .4, -u * .3]; L.bw = bw; L.bhh = bhh;
     br.width = Math.ceil(bw * DPR); br.height = Math.ceil(bhh * DPR); c = br.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.lineCap = c.lineJoin = 'round';
+    if (style === 'tone') c.filter = 'sepia(.58) saturate(.74) contrast(.97)';
+    else if (style === 'ink') c.filter = 'grayscale(.8) contrast(1.22)';
+    else c.filter = 'none';
     var B = [[-u * .4, u * .3], [bw * .3, u * .05], [bw * .55, bhh * .45], [bw * .88, bhh * .58]];
     var at = function (t) { var m = 1 - t; return [m * m * m * B[0][0] + 3 * m * m * t * B[1][0] + 3 * m * t * t * B[2][0] + t * t * t * B[3][0], m * m * m * B[0][1] + 3 * m * m * t * B[1][1] + 3 * m * t * t * B[2][1] + t * t * t * B[3][1]]; };
     for (i = 0; i <= 40; i++) pts.push(at(i / 40));
@@ -228,9 +672,10 @@
   function groundSpot() {
     for (var i = 0; i < 30; i++) {
       var x = L.shrub.x + L.shrub.w * .5 + u * .3 + rnd() * (W - L.shrub.w - u * .6), y = top(x) + bh * (.24 + rnd() * .32);
-      if (Math.hypot((x - L.bowl.x) / (L.bowl.r * 1.3), (y - L.bowl.y) / (L.bowl.r * .8)) < 1) continue;
-      if (Math.hypot(x - cat.x, y - cat.y) < cat.s * (cat.mode === 'awake' ? 1.4 : .9)) continue;
-      if (Math.hypot(x - L.diya.x, y - L.diya.y) < u * .5 || taken(x, y, u * .5) || x > W - u * .4) continue;
+      if (Math.hypot((x - L.bowl.x) / (L.bowl.r * 1.35), (y - L.bowl.y) / (L.bowl.r * .85)) < 1) continue;
+      if (Math.hypot(x - cat.x, y - cat.y) < cat.s * (cat.mode === 'awake' ? 1.45 : .95)) continue;
+      if (x > W - 340 && y > H - 84) continue;
+      if (Math.hypot(x - L.diya.x, y - L.diya.y) < u * .55 || taken(x, y, u * .5) || x > W - u * .4) continue;
       return { k: 'ground', x: x, y: y, f: rnd() < .5 ? 1 : -1 };
     }
     return null;
@@ -253,12 +698,18 @@
     for (var i = 0; i < n; i++) {
       var p = perchFor(id); if (!p) break;
       var sex = (id === 'sparrow' && i) || (id !== 'sparrow' && id !== 'myna' && id !== 'bulbul' && rnd() < .4) ? 'f' : 'm', side = rnd() < .5 ? -1 : 1;
-      var o = { sp: id, sex: sex, s: u * .62, f: p.f, perch: p, tx: p.x, ty: p.y, st: 'fly', k: 0, flap: rnd() * TAU, pose: {}, act: null, at: 1 + rnd() * 2, blink: 0, until: 0, delay: i * (.4 + rnd() * .6) };
+      var o = {
+        sp: id, sex: sex, s: u * .64, f: p.f, fx: p.f, seed: rnd() * 10,
+        perch: p, tx: p.x, ty: p.y, st: 'fly', k: 0, flap: rnd() * TAU,
+        sy: 1, svy: 0, glidePh: rnd() * TAU, bank: 0,
+        pose: { fly: 1, sy: 1 }, act: null, at: 1 + rnd() * 2, blink: 1.5 + rnd() * 3, until: 0, delay: i * (.45 + rnd() * .65)
+      };
       o.until = STAY[id][0] + rnd() * (STAY[id][1] - STAY[id][0]);
       var w = where(p);
-      o.x0 = side < 0 ? -u * 1.5 : W + u * 1.5; o.y0 = Math.max(-u, w[1] - H * (.25 + rnd() * .3)); o.x = o.x0; o.y = o.y0;
-      o.dur = Math.max(1.6, Math.hypot(w[0] - o.x0, w[1] - o.y0) / (u * (id === 'parakeet' ? 7 : 4.6)));
-      if (still) { o.st = p.k === 'flower' ? 'hover' : 'perch'; o.x = w[0]; o.y = w[1]; o.delay = 0; if (p.k === 'flower') o.f = -1; }
+      o.x0 = side < 0 ? -u * 1.5 : W + u * 1.5; o.y0 = Math.max(-u, w[1] - H * (.22 + rnd() * .28)); o.x = o.x0; o.y = o.y0;
+      o.dur = Math.max(1.9, Math.hypot(w[0] - o.x0, w[1] - o.y0) / (u * (id === 'parakeet' ? 6.2 : 4.1)));
+      o.f = o.fx = w[0] > o.x0 ? 1 : -1;
+      if (still) { o.st = p.k === 'flower' ? 'hover' : 'perch'; o.x = w[0]; o.y = w[1]; o.delay = 0; o.pose.fly = p.k === 'flower' ? 1 : 0; if (p.k === 'flower') o.f = o.fx = -1; }
       birds.push(o); made++;
     }
     if (made && !quiet) record(id);
@@ -267,73 +718,220 @@
   function leave(o, fast) {
     if (o.st === 'leave') return;
     var side = o.x < W / 2 ? -1 : 1;
-    o.st = 'leave'; o.k = 0; o.x0 = o.x; o.y0 = o.y; o.x1 = o.x + side * W * (.5 + rnd() * .3); o.y1 = -u * 2; o.perch = null; o.tx = o.ty = null;
-    o.dur = Math.max(1.2, Math.hypot(o.x1 - o.x0, o.y1 - o.y0) / (u * (fast ? 9 : 5.5))); o.f = side; o.pose = {};
+    o.st = 'leave'; o.k = 0; o.x0 = o.x; o.y0 = o.y; o.x1 = o.x + side * W * (.55 + rnd() * .3); o.y1 = -u * 2; o.perch = null; o.tx = o.ty = null;
+    o.dur = Math.max(1.4, Math.hypot(o.x1 - o.x0, o.y1 - o.y0) / (u * (fast ? 8.2 : 5))); o.f = side;
+    o.svy += 2.2; // crisp launch stretch impulse
   }
 
   function ease(k) { return k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k); }
-
-  function act(o) {
-    var k = o.perch.k, id = o.sp, A = [['look', 3], ['preen', 1], ['flick', 1.5]], dawn = S.label === 'Dawn';
-    if (k === 'ground') A.push(['peck', 4], [id === 'myna' ? 'walk' : 'hop', 2.5]);
-    if (k === 'bowl') A.push(['drink', 4], [id === 'sparrow' || id === 'bulbul' ? 'bathe' : 'drink', 1.5]);
-    if ((id === 'robin' || id === 'bulbul') && k !== 'bowl') A.push(['sing', dawn ? 4 : 1]);
-    if (o.perch.guava) A.push(['nibble', 5]);
-    var t = A.reduce(function (s, a) { return s + a[1]; }, 0) * rnd(), i = 0;
-    while ((t -= A[i][1]) > 0) i++;
-    var n = A[i][0], d = { look: .35, preen: 1.6, flick: .5, peck: .9, walk: 1.6, hop: .5, drink: 1.4, bathe: 2.4, sing: 1.8, nibble: 1.6 }[n];
-    o.act = { n: n, t: 0, d: d };
-    if (n === 'hop' || n === 'walk') { var g = groundSpot(); if (!g || Math.hypot(g.x - o.x, g.y - o.y) > u * 1.6) { var dx = (rnd() - .5) * u * 1.2; g = { x: o.x + dx, y: o.y + (rnd() - .5) * bh * .08 }; } if (taken(g.x, g.y, u * .45, o) || g.x < L.shrub.x + L.shrub.w * .5 || g.x > W - u * .3 || Math.hypot(g.x - L.bowl.x, g.y - L.bowl.y) < L.bowl.r * 1.2) { o.act.n = 'look'; o.act.d = .35; } else { o.act.from = [o.x, o.y]; o.act.to = [g.x, g.y]; o.f = g.x > o.x ? 1 : -1; o.act.d = n === 'walk' ? Math.max(.8, Math.hypot(g.x - o.x, g.y - o.y) / (u * .9)) : .45; } }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function smoothKey(pose, key, tgt, rate, dt) {
+    var cur = pose[key] || 0;
+    pose[key] = dt > 0 ? cur + (tgt - cur) * (1 - Math.exp(-rate * dt)) : tgt;
   }
 
+  function act(o) {
+    var k = o.perch.k, id = o.sp, A = [['look', 3], ['preen', 1.2], ['flick', 1.5]], dawn = S.label === 'Dawn';
+    if (k === 'ground') A.push(['peck', 3.6], [id === 'myna' ? 'walk' : 'hop', 2.4]);
+    if (k === 'bowl') A.push(['drink', 4], [id === 'sparrow' || id === 'bulbul' ? 'bathe' : 'drink', 1.6]);
+    if ((id === 'robin' || id === 'bulbul') && k !== 'bowl') A.push(['sing', dawn ? 4.2 : 1.4]);
+    if (o.perch.guava) A.push(['nibble', 4.8]);
+    var t = A.reduce(function (s, a) { return s + a[1]; }, 0) * rnd(), i = 0;
+    while ((t -= A[i][1]) > 0) i++;
+    var n = A[i][0], d = { look: .65, preen: 1.9, flick: .65, peck: 1.15, walk: 1.85, hop: .68, drink: 1.65, bathe: 2.6, sing: 2.2, nibble: 1.9 }[n];
+    o.act = { n: n, t: 0, d: d };
+    if (n === 'hop' || n === 'walk') {
+      var g = groundSpot();
+      if (!g || Math.hypot(g.x - o.x, g.y - o.y) > u * 1.55) { var dx = (rnd() - .5) * u * 1.15; g = { x: o.x + dx, y: o.y + (rnd() - .5) * bh * .08 }; }
+      if (taken(g.x, g.y, u * .45, o) || g.x < L.shrub.x + L.shrub.w * .55 || g.x > W - u * .35 || Math.hypot(g.x - L.bowl.x, g.y - L.bowl.y) < L.bowl.r * 1.25) {
+        o.act.n = 'look'; o.act.d = .65;
+      } else {
+        o.act.from = [o.x, o.y]; o.act.to = [g.x, g.y]; o.f = g.x > o.x ? 1 : -1;
+        o.act.d = n === 'walk' ? Math.max(.95, Math.hypot(g.x - o.x, g.y - o.y) / (u * .82)) : .66;
+      }
+    }
+  }
+
+  function spawnMote(x, y, kind) {
+    if (motes.length > 18) motes.shift();
+    motes.push({ x: x, y: y, vx: (rnd() - .5) * 14, vy: -(12 + rnd() * 10), t: 0, dur: kind === 'z' ? 2.4 : 1.7, kind: kind, ph: rnd() * TAU });
+  }
+
+  // Silky-smooth koi-grade continuous bird motion: spring squash-stretch, smooth pose blending,
+  // smooth horizontal turning, burst-flap + spread-wing glide flight, landing flare & saccadic glances.
   function stepBird(o, dt, now) {
-    var p = o.pose = {}, w, k, a;
     if ((o.delay -= dt) > 0) return;
+    var p = o.pose || (o.pose = {}), w, k, a;
+    var target = { fly: 0, glide: 0, hover: 0, bank: 0, peck: 0, preen: 0, sing: 0, fluff: 0, crouch: 0, cock: 0, fan: 0, hx: 0, hy: 0, ba: 0, dt: 0, open: 0, dip: 0, syT: 1 };
+
+    // Smooth horizontal facing glide (eliminates 1-frame mirror snap!)
+    if (dt > 0) o.fx = lerp(o.fx == null ? o.f : o.fx, o.f, 1 - Math.exp(-11 * dt));
+
     if (o.st === 'fly' || o.st === 'leave') {
       o.k += dt / o.dur; k = Math.min(1, o.k);
-      var e = o.st === 'fly' ? 1 - Math.pow(1 - k, 2) : k * k, T = o.st === 'fly' ? where(o.perch) : [o.x1, o.y1];
-      var cxp = (o.x0 + T[0]) / 2, cyp = Math.min(o.y0, T[1]) - u * 1.2, m = 1 - e, nx = m * m * o.x0 + 2 * m * e * cxp + e * e * T[0], ny = m * m * o.y0 + 2 * m * e * cyp + e * e * T[1];
-      if (Math.abs(nx - o.x) > .3) o.f = nx > o.x ? 1 : -1;
-      o.x = nx; o.y = ny; o.flap += dt * FQ[o.sp] * TAU;
-      p.fly = o.st === 'fly' && k > .82 ? Math.max(0, 1 - (k - .82) / .18) : 1; p.flap = o.flap; o.alt = o.st === 'fly' ? 1 - e : e;
-      if (o.st === 'fly' && o.perch.k === 'flower' && k > .82) { p.fly = 1; p.hover = 1; }
-      if (k >= 1) { if (o.st === 'leave') o.gone = true; else { o.st = o.perch.k === 'flower' ? 'hover' : 'perch'; o.f = o.perch.k === 'bowl' || o.perch.k === 'flower' || o.perch.k === 'rock' ? o.perch.f : o.f; o.t = 0; } }
-      return;
+      // Smooth hermite S-curve for takeoff/landing deceleration (no linear robot path)
+      var e = o.st === 'fly' ? 1 - Math.pow(1 - ease(k), 1.6) : ease(k) * ease(k);
+      var T = o.st === 'fly' ? where(o.perch) : [o.x1, o.y1];
+      var cxp = (o.x0 + T[0]) / 2, cyp = Math.min(o.y0, T[1]) - u * 1.15;
+      var m = 1 - e;
+      var nx = m * m * o.x0 + 2 * m * e * cxp + e * e * T[0];
+      var ny = m * m * o.y0 + 2 * m * e * cyp + e * e * T[1];
+
+      // Natural burst-flap & graceful spread-wing glide alternation (sunbirds always rapid-beat)
+      var glideWave = o.sp === 'sunbird' ? -1 : Math.sin(o.k * 10 + o.glidePh);
+      var gliding = o.st === 'fly' && k > .2 && k < .74 && glideWave > .35 ? 1 : 0;
+      if (gliding) ny += Math.sin(o.k * 18) * 1.8; // subtle buoyant thermal dip
+
+      var dx = nx - o.x, dy = ny - o.y;
+      if (Math.abs(dx) > .35) o.f = dx > 0 ? 1 : -1;
+      o.x = nx; o.y = ny;
+
+      var flapRate = gliding ? FQ[o.sp] * .16 : FQ[o.sp];
+      o.flap += dt * flapRate * TAU;
+      o.alt = o.st === 'fly' ? 1 - e : e;
+
+      var flare = o.st === 'fly' && k > .74 ? ease((k - .74) / .26) : 0;
+      target.fly = o.st === 'fly' && o.perch.k !== 'flower' && k > .84 ? Math.max(0, 1 - (k - .84) / .16) : 1;
+      target.glide = gliding * (1 - flare);
+      target.fan = flare * .75;
+      target.bank = dt > 0 ? clamp(-dy / Math.max(18, Math.abs(dx) + 22) * .7 + flare * .48, -.45, .58) : 0;
+      p.flap = o.flap;
+      p.hover = (o.st === 'fly' && o.perch.k === 'flower' && k > .76) ? 1 : 0;
+
+      if (k >= 1) {
+        if (o.st === 'leave') { o.gone = true; return; }
+        o.st = o.perch.k === 'flower' ? 'hover' : 'perch';
+        o.f = o.perch.k === 'bowl' || o.perch.k === 'flower' || o.perch.k === 'rock' ? o.perch.f : o.f;
+        o.t = 0;
+        if (o.st === 'perch') { o.sy = .86; o.svy = -1.4; } // soft cushioned touchdown squash!
+      }
+    } else {
+      o.t += dt;
+      if (o.t > o.until) return leave(o);
+
+      if (o.st === 'hover') {
+        var fl = L.flowers[o.perch.i]; o.flap += dt * 32;
+        target.fly = 1; target.hover = 1; p.flap = o.flap; o.f = -1;
+        // Graceful figure-8 nectar hover
+        w = [fl.tip[0] + u * .34 + Math.sin(o.t * 2.4) * u * .035, fl.tip[1] + Math.sin(o.t * 4.8) * u * .022 + u * .02];
+        o.x += (w[0] - o.x) * (1 - Math.exp(-5 * dt));
+        o.y += (w[1] - o.y) * (1 - Math.exp(-5 * dt));
+        target.dt = -.28 + Math.max(0, Math.sin(o.t * 1.9)) * .22;
+        if ((o.at -= dt) <= 0) {
+          o.at = 2.4 + rnd() * 2.2;
+          if (L.flowers.length > 1) o.perch = { k: 'flower', i: (o.perch.i + 1) % L.flowers.length, x: 0, y: 0, f: -1 };
+        }
+      } else {
+        w = where(o.perch);
+        if (!o.act || (o.act.n !== 'walk' && o.act.n !== 'hop')) {
+          o.x += (w[0] - o.x) * (1 - Math.exp(-12 * dt));
+          o.y += (w[1] - o.y) * (1 - Math.exp(-12 * dt));
+        }
+        p.grip = (o.perch.k === 'branch' || o.perch.k === 'shrub' || o.perch.k === 'bowl' || o.perch.k === 'rock') ? 1 : 0;
+        p.noShadow = o.perch.k === 'bowl' ? 1 : 0;
+        if ((o.blink -= dt) < 0) { p.blink = 1; if (o.blink < -.12) o.blink = 2.2 + rnd() * 4; } else p.blink = 0;
+
+        if (!o.act) {
+          // Subtle attentive idle tail poise
+          target.cock = Math.sin((now || 0) / 1400 + o.seed) * .04;
+          if ((o.at -= dt) <= 0) act(o);
+        } else {
+          a = o.act; a.t += dt; k = Math.min(1, a.t / a.d);
+          var bump = Math.sin(k * PI);
+          if (a.n === 'look') {
+            // Saccadic head glance: crisp shift & held stillness
+            if (k >= .35 && !a.done) { a.done = 1; o.f = -o.f; o.svy += .6; }
+            target.hy = -ease(Math.min(1, k * 3)) * (1 - ease(Math.max(0, (k - .7) * 3.3))) * .035;
+            target.ba = (k < .35 ? -.14 : .12) * bump;
+          } else if (a.n === 'preen') {
+            target.preen = ease(Math.sin(k * PI));
+            target.fluff = bump * .55;
+            target.hx = Math.sin(a.t * 9) * .018 * bump;
+          } else if (a.n === 'flick') {
+            target.cock = ease(bump) * .52;
+            target.fan = ease(bump) * .45;
+            target.syT = 1 - bump * .04;
+          } else if (a.n === 'peck') {
+            var pk = Math.pow(Math.max(0, Math.sin(k * PI * 2)), 1.5);
+            target.peck = pk;
+            target.crouch = pk * .25;
+            target.syT = 1 - pk * .06;
+          } else if (a.n === 'nibble') {
+            target.peck = .36 + .32 * Math.sin(k * PI * 3) * Math.sin(k * PI * 3);
+            target.ba = .45;
+            target.open = .22 * Math.abs(Math.sin(a.t * 14));
+          } else if (a.n === 'sing') {
+            target.sing = ease(bump);
+            target.open = (.35 + .45 * Math.sin(a.t * 22)) * bump;
+            target.cock = bump * .24;
+            target.syT = 1 + bump * .05;
+            if (k > .25 && k < .75 && !a.mote && rnd() < dt * 2.5) { a.mote = 1; spawnMote(o.x + o.f * o.s * .3, o.y - o.s * .72, 'note'); }
+          } else if (a.n === 'drink') {
+            target.peck = ease(bump); target.dip = -.08;
+            if (k > .48 && !a.done) { a.done = 1; ripple(o.x + o.f * o.s * .34, L.bowl.water.y); }
+          } else if (a.n === 'bathe') {
+            target.fluff = .9; target.crouch = .65; target.fly = .28 * bump;
+            p.flap = a.t * 36;
+            if (rnd() < dt * 7) { ripple(o.x + (rnd() - .5) * o.s * .45, L.bowl.water.y); drop(o.x, o.y - o.s * .2); }
+          } else if (a.n === 'walk') {
+            var wk = ease(k);
+            o.x = lerp(a.from[0], a.to[0], wk);
+            o.y = lerp(a.from[1], a.to[1], wk);
+            p.walk = a.t * 8.5;
+            target.hx = Math.sin(a.t * 8.5) * .028;
+            target.hy = Math.abs(Math.cos(a.t * 8.5)) * -.014;
+            if (k >= 1) { o.perch = { k: 'ground', x: a.to[0], y: a.to[1], f: o.f }; o.tx = a.to[0]; o.ty = a.to[1]; }
+          } else if (a.n === 'hop') {
+            // 3-beat biomechanical hop: 0..0.22 anticipation crouch -> 0.22..0.82 airy arc -> 0.82..1.0 cushioned settle
+            if (k < .22) {
+              var ck = ease(k / .22);
+              target.crouch = ck * .45;
+              target.syT = 1 - ck * .14;
+            } else if (k < .84) {
+              if (!a.launched) { a.launched = 1; o.svy += 2.6; }
+              var hk = (k - .22) / .62;
+              var arc = Math.sin(hk * PI);
+              o.x = lerp(a.from[0], a.to[0], ease(hk));
+              o.y = lerp(a.from[1], a.to[1], hk) - arc * u * .19;
+              target.syT = 1 + (arc - .4) * .12;
+              target.cock = arc * .22;
+            } else {
+              if (!a.landed) { a.landed = 1; o.x = a.to[0]; o.y = a.to[1]; o.sy = .85; o.svy = -1.6; }
+              target.crouch = (1 - (k - .84) / .16) * .25;
+            }
+            if (k >= 1) { o.perch = { k: 'ground', x: a.to[0], y: a.to[1], f: o.f }; o.tx = a.to[0]; o.ty = a.to[1]; }
+          }
+          if (k >= 1) { o.act = null; o.at = .85 + rnd() * 2.5; p.walk = null; }
+        }
+      }
     }
-    o.t += dt;
-    if (o.t > o.until) return leave(o);
-    if (o.st === 'hover') {
-      var fl = L.flowers[o.perch.i]; o.flap += dt * 30;
-      p.fly = 1; p.hover = 1; p.flap = o.flap; o.f = -1;
-      w = [fl.tip[0] + u * .36 + Math.sin(o.t * 2.3) * u * .03, fl.tip[1] + Math.sin(o.t * 3.1) * u * .03 + u * .02]; o.x += (w[0] - o.x) * Math.min(1, dt * 4); o.y += (w[1] - o.y) * Math.min(1, dt * 4);
-      p.dt = -.3 + Math.max(0, Math.sin(o.t * 1.7)) * .25;
-      if ((o.at -= dt) <= 0) { o.at = 2 + rnd() * 2; if (L.flowers.length > 1) { o.perch = { k: 'flower', i: (o.perch.i + 1) % L.flowers.length, x: 0, y: 0, f: -1 }; } }
-      return;
+
+    // Second-order damped spring for organic squash-and-stretch (k=210, c=13)
+    if (dt > 0) {
+      var accS = (target.syT - o.sy) * 210 - o.svy * 13;
+      o.svy += accS * dt;
+      o.sy = clamp(o.sy + o.svy * dt, .78, 1.24);
     }
-    w = where(o.perch);
-    if (!o.act || o.act.n !== 'walk' && o.act.n !== 'hop') { o.x = w[0]; o.y = w[1]; }
-    if (o.perch.k === 'branch' || o.perch.k === 'shrub') p.grip = 1;
-    if (o.perch.k === 'bowl' || o.perch.k === 'rock') p.grip = 1, p.noShadow = o.perch.k === 'rock' ? 0 : 1;
-    if ((o.blink -= dt) < 0) { p.blink = 1; if (o.blink < -.12) o.blink = 2 + rnd() * 4; }
-    if (!o.act) { if ((o.at -= dt) <= 0) act(o); return; }
-    a = o.act; a.t += dt; k = Math.min(1, a.t / a.d);
-    var bump = Math.sin(k * PI);
-    if (a.n === 'look' && k >= .5 && !a.done) { a.done = 1; o.f = -o.f; }
-    if (a.n === 'look') p.hy = -bump * .03;
-    if (a.n === 'preen') { p.preen = ease(bump * 1.4); p.fluff = bump * .6; }
-    if (a.n === 'flick') { p.cock = bump * .5; p.fan = bump * .4; }
-    if (a.n === 'peck') p.peck = Math.abs(Math.sin(k * PI * 2));
-    if (a.n === 'nibble') { p.peck = .4 + .3 * Math.abs(Math.sin(k * PI * 3)); p.ba = .5; }
-    if (a.n === 'sing') { p.sing = bump; p.open = .4 + .4 * Math.sin(a.t * 26); p.cock = bump * .25; }
-    if (a.n === 'drink') { p.peck = bump; p.dip = -.08; if (k > .5 && !a.done) { a.done = 1; ripple(o.x + o.f * o.s * .35, L.bowl.water.y); } }
-    if (a.n === 'bathe') { p.fluff = 1; p.crouch = .7; p.fly = .3; p.flap = a.t * 40; if (rnd() < dt * 8) ripple(o.x + (rnd() - .5) * o.s * .5, L.bowl.water.y), drop(o.x, o.y - o.s * .2); }
-    if (a.n === 'walk' || a.n === 'hop') {
-      var ex = a.from[0] + (a.to[0] - a.from[0]) * (a.n === 'hop' ? ease(k) : k), ey = a.from[1] + (a.to[1] - a.from[1]) * k;
-      o.x = ex; o.y = ey - (a.n === 'hop' ? bump * u * .18 : 0);
-      if (a.n === 'walk') { p.walk = a.t * 9; p.hx = Math.sin(a.t * 9) * .03; } else p.crouch = (1 - bump) * .3;
-      if (k >= 1) { o.perch = { k: 'ground', x: a.to[0], y: a.to[1], f: o.f }; o.tx = a.to[0]; o.ty = a.to[1]; }
-    }
-    if (k >= 1) { o.act = null; o.at = .6 + rnd() * 2.4; }
+    p.sy = o.sy;
+
+    // Smoothly blend ALL pose channels so no posture ever snaps mechanically
+    smoothKey(p, 'fly', target.fly, 10, dt);
+    smoothKey(p, 'glide', target.glide, 7, dt);
+    smoothKey(p, 'bank', target.bank, 8, dt);
+    smoothKey(p, 'peck', target.peck, 13, dt);
+    smoothKey(p, 'preen', target.preen, 7, dt);
+    smoothKey(p, 'sing', target.sing, 9, dt);
+    smoothKey(p, 'fluff', target.fluff, 7, dt);
+    smoothKey(p, 'crouch', target.crouch, 11, dt);
+    smoothKey(p, 'cock', target.cock, 10, dt);
+    smoothKey(p, 'fan', target.fan, 9, dt);
+    smoothKey(p, 'hx', target.hx, 14, dt);
+    smoothKey(p, 'hy', target.hy, 14, dt);
+    smoothKey(p, 'ba', target.ba, 11, dt);
+    smoothKey(p, 'dt', target.dt, 9, dt);
+    smoothKey(p, 'open', target.open, 18, dt);
+    smoothKey(p, 'dip', target.dip, 12, dt);
+    p.hover = target.hover || p.hover;
   }
 
   var rings = [], drops = [];
@@ -348,21 +946,240 @@
       c.mode = S.night ? (r < .85 ? 'sleep' : 'doze') : mid ? (r < .35 ? 'sleep' : r < .75 ? 'doze' : 'awake') : near && r < .8 ? 'awake' : r < .55 ? 'awake' : r < .85 ? 'doze' : 'sleep';
       c.mt = 18 + rnd() * 40;
     }
-    c.pet -= dt;
+    c.pet = Math.max(0, c.pet - dt);
     var tgt = null, best = 1e9;
     if (c.mode !== 'sleep') birds.forEach(function (o) { if (o.delay > 0) return; var d = Math.hypot(o.x - c.x, o.y - c.y) * (o.st === 'perch' ? 1 : .6); if (d < best) { best = d; tgt = [o.x, o.y]; } });
     if (!tgt && (c.bt -= dt) <= 0) { c.bt = 3 + rnd() * 4; c.look = [c.x - (rnd() * .8 + .1) * W * .5, H * (.3 + rnd() * .5)]; }
     if (!tgt) tgt = c.look || [c.x - W * .3, H * .5];
     if (c.pet > 0) tgt = [c.x + c.f * c.s * .2, c.y + c.s];
-    var yaw = Math.max(-1, Math.min(1, (tgt[0] - c.x) * c.f / (c.s * 1.6))), pit = Math.max(-1, Math.min(1, (tgt[1] - (c.y - c.s * .5)) / (c.s * 2)));
+    var yaw = clamp((tgt[0] - c.x) * c.f / (c.s * 1.6), -1, 1), pit = clamp((tgt[1] - (c.y - c.s * .5)) / (c.s * 2), -1, 1);
     var dn = c.mode === 'sleep' ? 1 : c.mode === 'doze' ? .35 : 0, ey = c.mode === 'sleep' ? 0 : c.mode === 'doze' ? .3 : 1;
     if (c.pet > 0) { dn = 0; ey = c.pet > 1.2 && c.pet < 2.4 ? .08 : 1; }
-    var k = Math.min(1, dt * 2.2);
-    c.down += (dn - c.down) * k * .5; c.eyes += (ey - c.eyes) * k; c.yaw += (yaw - c.yaw) * k; c.pitch += (pit - c.pitch) * k;
-    c.tail += dt * (c.mode === 'awake' ? (best < c.s * 4 ? 6 : 1.6) : .4);
-    c.flick *= Math.max(0, 1 - dt * 6); if (rnd() < dt * .08) c.flick = (rnd() < .5 ? -1 : 1) * .35;
+    var k = 1 - Math.exp(-2.8 * dt);
+    c.down += (dn - c.down) * k * .6; c.eyes += (ey - c.eyes) * k; c.yaw += (yaw - c.yaw) * k; c.pitch += (pit - c.pitch) * k;
+    c.tail += dt * (c.mode === 'awake' ? (best < c.s * 4 ? 5.2 : 1.5) : .45);
+    c.flick *= Math.exp(-6.5 * dt); if (rnd() < dt * .09) c.flick = (rnd() < .5 ? -1 : 1) * .34;
     if ((c.bt2 = (c.bt2 || 3) - dt) < 0) { c.blink = 1; if (c.bt2 < -.15) { c.bt2 = 3 + rnd() * 5; c.blink = 0; } } else c.blink = 0;
     c.wide = best < c.s * 3 ? 1 : 0;
+    // Gentle sleepy "z" mote when deeply asleep
+    if (c.mode === 'sleep' && c.down > .75 && (c.zt = (c.zt || 4) - dt) <= 0) {
+      c.zt = 4.5 + rnd() * 3.5;
+      if (c.head) spawnMote(c.head[0] - c.s * .06, c.head[1] - c.s * .22, 'z');
+    }
+  }
+
+  // ---------- ambient micro-life: butterflies, damselfly, petals, dappled canopy sunlight ----------
+  function stepAmbient(dt, t) {
+    if (!dt) return;
+    var sunny = S.day > .35;
+    // Drifting blossom petals & sunlit pollen on a gentle shared courtyard breeze
+    petals.forEach(function (pt) {
+      pt.x += (pt.vx + Math.sin(t * .6 + pt.ph) * 6) * dt;
+      pt.y += (pt.vy + Math.cos(t * .85 + pt.ph) * 3.5) * dt;
+      pt.rot += pt.vr * dt;
+      if (pt.x > W + 20) { pt.x = -16; pt.y = rnd() * (H - bh * .25); }
+      if (pt.y > H + 10) { pt.y = -12; pt.x = rnd() * W; }
+    });
+
+    // Painted butterflies visiting real courtyard blooms
+    if (sunny) butterflies.forEach(function (bf) {
+      bf.t -= dt;
+      if (bf.st === 'rest') {
+        bf.flap += dt * 2.4;
+        if (bf.t <= 0) {
+          bf.st = 'fly';
+          bf.t = 3.2 + rnd() * 3.5;
+          var next = L.blooms.length ? L.blooms[rnd() * L.blooms.length | 0] : { x: W * (.2 + rnd() * .6), y: H - bh * .5 };
+          bf.tx = next.x + (rnd() - .5) * 10;
+          bf.ty = next.y - 3;
+        }
+      } else {
+        var dx = bf.tx - bf.x, dy = bf.ty - bf.y, dist = Math.hypot(dx, dy);
+        var spd = clamp(dist * 1.4, 24, 62);
+        var wobX = Math.cos(t * 2.6 + bf.ph) * 18, wobY = Math.sin(t * 3.9 + bf.ph) * 14;
+        var desVx = dist > 4 ? (dx / dist) * spd + wobX * Math.min(1, dist / 60) : 0;
+        var desVy = dist > 4 ? (dy / dist) * spd + wobY * Math.min(1, dist / 60) : 0;
+        bf.vx = lerp(bf.vx, desVx, 1 - Math.exp(-3.4 * dt));
+        bf.vy = lerp(bf.vy, desVy, 1 - Math.exp(-3.4 * dt));
+        bf.x += bf.vx * dt; bf.y += bf.vy * dt;
+        if (Math.hypot(bf.vx, bf.vy) > 4) bf.ang = Math.atan2(bf.vy, bf.vx);
+        bf.flap += dt * 15;
+        if (dist < 10 || bf.t <= 0) {
+          bf.st = 'rest';
+          bf.t = 3 + rnd() * 4.5;
+          bf.vx = bf.vy = 0;
+        }
+      }
+    });
+
+    // Iridescent pond damselfly skimming & hovering over water
+    if (damsel && sunny) {
+      damsel.wing += dt * 48;
+      damsel.t -= dt;
+      if (damsel.st === 'hover') {
+        damsel.x += Math.sin(t * 4.2 + damsel.ph) * 6 * dt;
+        damsel.y += Math.cos(t * 5.5 + damsel.ph) * 4 * dt;
+        if (damsel.t <= 0) {
+          damsel.st = 'dart';
+          damsel.tx = W * (.16 + rnd() * .68);
+          damsel.ty = H * (.16 + rnd() * .48);
+          damsel.t = 1.6 + rnd() * 1.6;
+        }
+      } else {
+        var ddx = damsel.tx - damsel.x, ddy = damsel.ty - damsel.y, ddist = Math.hypot(ddx, ddy);
+        var dspd = clamp(ddist * 3.1, 45, 165);
+        damsel.vx = lerp(damsel.vx, ddist > 2 ? (ddx / ddist) * dspd : 0, 1 - Math.exp(-6.5 * dt));
+        damsel.vy = lerp(damsel.vy, ddist > 2 ? (ddy / ddist) * dspd : 0, 1 - Math.exp(-6.5 * dt));
+        damsel.x += damsel.vx * dt; damsel.y += damsel.vy * dt;
+        if (Math.hypot(damsel.vx, damsel.vy) > 8) damsel.ang = Math.atan2(damsel.vy, damsel.vx);
+        if (ddist < 10 || damsel.t <= 0) {
+          damsel.st = 'hover';
+          damsel.t = 2.4 + rnd() * 3.2;
+          damsel.vx = damsel.vy = 0;
+        }
+      }
+    }
+
+    // Floating micro-motes (song notes, purr hearts, sleepy Zs)
+    motes = motes.filter(function (m) {
+      m.t += dt;
+      m.x += (m.vx + Math.sin(m.t * 3 + m.ph) * 8) * dt;
+      m.y += m.vy * dt;
+      return m.t < m.dur;
+    });
+  }
+
+  function drawAmbient(c, t) {
+    var sunny = S.day;
+    var style = window.SceneArt && window.SceneArt.style || 'plate';
+    if (style === 'tone') c.filter = 'sepia(.58) saturate(.74)';
+    else if (style === 'ink') c.filter = 'grayscale(.8) contrast(1.2)';
+
+    // 1. Swaying dappled overhead sunlight across the lawn during daylight/dawn/dusk
+    if (sunny > .25) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      for (var d = 0; d < 4; d++) {
+        var dx = W * (.16 + d * .23) + Math.sin(t * .38 + d * 1.6) * u * .35;
+        var dy = top(dx) + bh * (.36 + (d % 2) * .22) + Math.cos(t * .31 + d) * 6;
+        c.save(); c.translate(dx, dy); c.scale(1.6, .52);
+        soft(c, 0, 0, u * (.7 + (d % 2) * .25), [255, 244, 194], .075 * sunny);
+        c.restore();
+      }
+      c.restore();
+    }
+
+    // 2. Gently bobbing petals inside the terracotta birdbath
+    if (L.bowl && L.bowl.water) {
+      var Bw = L.bowl.water;
+      bowlPetals.forEach(function (bp) {
+        var px = Bw.x + Math.cos(bp.ang + Math.sin(t * .45 + bp.ph) * .18) * Bw.rx * bp.dist;
+        var py = Bw.y + Math.sin(bp.ang + Math.cos(t * .38 + bp.ph) * .15) * Bw.ry * bp.dist;
+        c.save(); c.translate(px, py); c.rotate(t * .18 + bp.ph);
+        c.fillStyle = css(bp.col, .9);
+        c.beginPath(); c.ellipse(0, 0, bp.r, bp.r * .58, 0, 0, TAU); c.fill();
+        c.restore();
+      });
+    }
+
+    // 3. Drifting blossom petals & golden sunlit pollen motes
+    if (sunny > .15) {
+      petals.forEach(function (pt) {
+        if (pt.kind === 'pollen') {
+          var gl = .35 + .45 * Math.sin(t * 1.6 + pt.ph);
+          c.fillStyle = 'rgba(255,244,196,' + (gl * sunny * .65).toFixed(3) + ')';
+          c.beginPath(); c.arc(pt.x, pt.y, pt.sz, 0, TAU); c.fill();
+        } else {
+          c.save(); c.translate(pt.x, pt.y); c.rotate(pt.rot);
+          c.scale(1, .55 + .45 * Math.abs(Math.sin(t * 1.9 + pt.ph)));
+          c.fillStyle = pt.kind === 'gold' ? 'rgba(248,186,58,' + (.78 * sunny).toFixed(3) + ')' : 'rgba(248,162,174,' + (.82 * sunny).toFixed(3) + ')';
+          c.beginPath(); c.ellipse(0, 0, pt.sz, pt.sz * .62, 0, 0, TAU); c.fill();
+          c.restore();
+        }
+      });
+    }
+
+    // 4. Iridescent pond damselfly
+    if (damsel && sunny > .35) {
+      var al = clamp((sunny - .35) / .4, 0, 1);
+      c.save(); c.translate(damsel.x, damsel.y); c.rotate(damsel.ang);
+      c.globalAlpha = al * .9;
+      // Soft shadow on pond below
+      c.fillStyle = 'rgba(12,32,28,.16)'; c.beginPath(); c.ellipse(4, 14, 7, 2.2, 0, 0, TAU); c.fill();
+      // Shimmering translucent dual wings
+      var wFlap = .65 + .35 * Math.sin(damsel.wing);
+      [-1, 1].forEach(function (sd) {
+        c.fillStyle = 'rgba(218,248,255,.46)';
+        c.beginPath(); c.ellipse(-1, sd * 6.5 * wFlap, 3.2, 7.2 * wFlap, sd * .22, 0, TAU); c.fill();
+        c.beginPath(); c.ellipse(-4.5, sd * 5.2 * wFlap, 2.5, 5.8 * wFlap, sd * .35, 0, TAU); c.fill();
+      });
+      // Slender sapphire-teal body
+      c.strokeStyle = 'rgb(34,168,188)'; c.lineWidth = 1.9;
+      c.beginPath(); c.moveTo(-11, 0); c.lineTo(3.5, 0); c.stroke();
+      c.fillStyle = 'rgb(74,214,226)'; c.beginPath(); c.arc(4.2, 0, 1.8, 0, TAU); c.fill();
+      c.restore();
+    }
+
+    // 5. Painted butterflies (dual-wing flutter + soft wing-fanning when perched on flowers)
+    if (sunny > .35) {
+      var ba = clamp((sunny - .35) / .4, 0, 1);
+      butterflies.forEach(function (bf) {
+        var span = bf.st === 'rest' ? (.32 + .52 * Math.abs(Math.sin(bf.flap))) : (.18 + .82 * Math.abs(Math.sin(bf.flap)));
+        var sz = bf.sz;
+        c.save(); c.translate(bf.x, bf.y);
+        c.globalAlpha = ba * .94;
+        if (bf.st === 'fly') {
+          c.fillStyle = 'rgba(18,38,28,.16)';
+          c.beginPath(); c.ellipse(4, 14, sz * .8, sz * .3, 0, 0, TAU); c.fill();
+        }
+        c.rotate(bf.ang + PI / 2);
+        [-1, 1].forEach(function (sd) {
+          c.save(); c.scale(sd * span, 1);
+          // Forewing
+          c.fillStyle = css(bf.col.rim);
+          c.beginPath(); c.ellipse(sz * .56, -sz * .18, sz * .62, sz * .4, -.32, 0, TAU); c.fill();
+          c.fillStyle = css(bf.col.main);
+          c.beginPath(); c.ellipse(sz * .52, -sz * .16, sz * .46, sz * .3, -.32, 0, TAU); c.fill();
+          // Hindwing
+          c.fillStyle = css(bf.col.rim);
+          c.beginPath(); c.ellipse(sz * .42, sz * .34, sz * .44, sz * .34, .35, 0, TAU); c.fill();
+          c.fillStyle = css(bf.col.main);
+          c.beginPath(); c.ellipse(sz * .38, sz * .32, sz * .32, sz * .24, .35, 0, TAU); c.fill();
+          // Wingtip dot
+          c.fillStyle = css(bf.col.dot, .92);
+          c.beginPath(); c.arc(sz * .74, -sz * .28, sz * .1, 0, TAU); c.fill();
+          c.restore();
+        });
+        // Delicate thorax
+        c.strokeStyle = 'rgb(44,34,28)'; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(0, -sz * .42); c.lineTo(0, sz * .42); c.stroke();
+        c.restore();
+      });
+    }
+
+    // 6. Expressive micro-motes (birdsong notes, cat purr hearts, sleepy Zs)
+    motes.forEach(function (m) {
+      var k = m.t / m.dur, al = Math.sin(k * PI);
+      c.save(); c.translate(m.x, m.y); c.globalAlpha = al * .85;
+      if (m.kind === 'heart') {
+        c.fillStyle = 'rgb(246,132,140)';
+        var s = 4.2 + k * 1.5;
+        c.beginPath();
+        c.moveTo(0, s * .35);
+        c.bezierCurveTo(-s, -s * .35, -s * .55, -s, 0, -s * .3);
+        c.bezierCurveTo(s * .55, -s, s, -s * .35, 0, s * .35);
+        c.fill();
+      } else if (m.kind === 'note') {
+        c.fillStyle = 'rgb(252,246,226)'; c.strokeStyle = 'rgb(252,246,226)'; c.lineWidth = 1.2;
+        c.beginPath(); c.ellipse(0, 0, 2.8, 2, -.35, 0, TAU); c.fill();
+        c.beginPath(); c.moveTo(2.4, 0); c.lineTo(2.4, -8); c.lineTo(6.5, -6.5); c.stroke();
+      } else if (m.kind === 'z') {
+        c.fillStyle = 'rgba(248,244,232,.9)'; c.font = '600 ' + Math.round(9 + k * 4) + 'px Georgia, serif';
+        c.fillText('z', 0, 0);
+      }
+      c.restore();
+    });
+    c.filter = 'none';
   }
 
   // ---------- light: clock grade, mist, moon, diya, fireflies ----------
@@ -397,8 +1214,8 @@
     }
     if (S.diya > 0 && L.diya.wick) {
       var w = L.diya.wick, fl = 1 + .08 * Math.sin(t * 13) + .05 * Math.sin(t * 31 + 1), fh = u * .17 * fl;
-      soft(gx, w[0], w[1] - fh * .4, u * 1.7, [255, 160, 70], .2 * S.diya);
-      soft(gx, w[0], w[1] - fh * .4, u * .45, [255, 190, 110], .35 * S.diya);
+      soft(gx, w[0], w[1] - fh * .4, u * 2.1, [255, 158, 66], .24 * S.diya);
+      soft(gx, w[0], w[1] - fh * .4, u * .52, [255, 200, 118], .38 * S.diya);
       gx.globalCompositeOperation = 'source-over';
       var g = gx.createLinearGradient(w[0], w[1] - fh, w[0], w[1]); g.addColorStop(0, 'rgba(255,170,60,0)'); g.addColorStop(.35, 'rgba(255,190,80,' + S.diya + ')'); g.addColorStop(1, 'rgba(255,250,220,' + S.diya + ')');
       gx.fillStyle = g; gx.beginPath(); gx.moveTo(w[0], w[1] - fh + Math.sin(t * 9) * 1.5); gx.quadraticCurveTo(w[0] + fh * .32, w[1] - fh * .3, w[0], w[1]); gx.quadraticCurveTo(w[0] - fh * .32, w[1] - fh * .3, w[0], w[1] - fh + Math.sin(t * 9) * 1.5); gx.fill();
@@ -409,7 +1226,7 @@
       o.a += (Math.sin(t * .7 + o.ph) * .9) * .03; o.x += Math.cos(o.a) * .25 * o.r; o.y += Math.sin(o.a) * .18 * o.r;
       if (o.x < 0 || o.x > W) o.a = PI - o.a; if (o.y < H - bh * 2.2 || o.y > H - 8) o.a = -o.a;
       var b = Math.pow(Math.max(0, Math.sin(t * (.9 + o.r * .5) + o.ph)), 4);
-      if (b > .02) { soft(gx, o.x, o.y, 7 * o.r, [210, 255, 120], .5 * b); gx.fillStyle = 'rgba(240,255,200,' + b.toFixed(3) + ')'; gx.fillRect(o.x - .8, o.y - .8, 1.6, 1.6); }
+      if (b > .02) { soft(gx, o.x, o.y, 7.5 * o.r, [210, 255, 120], .52 * b); gx.fillStyle = 'rgba(240,255,200,' + b.toFixed(3) + ')'; gx.fillRect(o.x - .8, o.y - .8, 1.6, 1.6); }
     });
     if (night > .5 && cat && cat.eyes > .5 && cat.head) { soft(gx, cat.head[0], cat.head[1] - cat.s * .03, cat.s * .06, [200, 255, 140], .25 * cat.eyes * night); }
     gx.globalCompositeOperation = 'source-over';
@@ -422,7 +1239,7 @@
     var dt = moving() && prev ? Math.min(.05, (now - prev) / 1000) : 0, t = now / 1000, c = lx; prev = moving() ? now : 0;
     if (dt) { sway = .012 * Math.sin(t * .37) + .007 * Math.sin(t * .91 + 1); sched(dt); }
     birds.forEach(function (o) { stepBird(o, dt, now); }); birds = birds.filter(function (o) { return !o.gone; });
-    if (dt) stepCat(dt);
+    if (dt) { stepCat(dt); stepAmbient(dt, t); }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H); c.lineJoin = c.lineCap = 'round';
     if (S.mist > 0) for (var i = 0; i < 4; i++) { var mxx = ((t * (6 + i * 3) + i * W * .3) % (W + u * 8)) - u * 4; c.save(); c.translate(mxx, H * (.25 + i * .14)); c.scale(1, .28); soft(c, 0, 0, u * (3 + i), [244, 240, 236], .22 * S.mist); c.restore(); }
     stampBranch(c, brs, u * .55, u * 1.1, .22);
@@ -431,11 +1248,12 @@
     rings.forEach(function (r) { var k = r.t / 1.2, B = L.bowl.water; c.strokeStyle = 'rgba(255,255,255,' + (.6 * (1 - k)).toFixed(3) + ')'; c.lineWidth = 1; c.beginPath(); c.ellipse(r.x, r.y, Math.min(B.rx * .9, 3 + k * u * .35), Math.min(B.ry * .9, (3 + k * u * .35) * .34), 0, 0, TAU); c.stroke(); });
     drops = drops.filter(function (d) { d.t += dt; d.vy += u * 4 * dt; d.x += d.vx * dt; d.y += d.vy * dt; return d.t < .5; });
     c.fillStyle = 'rgba(220,240,250,.8)'; drops.forEach(function (d) { c.beginPath(); c.arc(d.x, d.y, 1.3, 0, TAU); c.fill(); });
+    drawAmbient(c, t);
     var day = S.day, on = birds.filter(function (o) { return o.delay <= 0; });
-    on.forEach(function (o) { if ((o.st === 'fly' || o.st === 'leave') && o.alt > .05 && day > .2) { c.save(); c.translate(o.x + o.alt * u * .7, o.y + o.alt * u * 2); c.scale(1, .3); soft(c, 0, 0, o.s * .5, [10, 24, 20], .16 * day * (1 - o.alt * .5)); c.restore(); } });
+    on.forEach(function (o) { if ((o.st === 'fly' || o.st === 'leave') && o.alt > .05 && day > .2) { c.save(); c.translate(o.x + o.alt * u * .7, o.y + o.alt * u * 2); c.scale(1, .3); soft(c, 0, 0, o.s * .5, [14, 34, 28], .18 * day * (1 - o.alt * .48)); c.restore(); } });
     var still = on.filter(function (o) { return o.st === 'perch'; }).sort(function (p, q) { return p.y - q.y; }), drawn = false;
-    still.forEach(function (o) { if (!drawn && o.y > cat.y) { drawn = true; cat.head = CT.draw(c, cat, now, S.night); } BD.draw(c, o, now); });
-    if (!drawn) cat.head = CT.draw(c, cat, now, S.night);
+    still.forEach(function (o) { if (!drawn && o.y > cat.y) { drawn = true; cat.head = CT.draw(c, cat, now, S.night, S.diya); } BD.draw(c, o, now); });
+    if (!drawn) cat.head = CT.draw(c, cat, now, S.night, S.diya);
     on.forEach(function (o) { if (o.st !== 'perch') BD.draw(c, o, now); });
     glow(now);
   }
@@ -602,11 +1420,17 @@
     var r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (pond.water(x, y)) earn('koi-keeper');
     birds.forEach(function (o) { if (o.delay <= 0 && Math.hypot(o.x - x, o.y - o.s * .3 - y) < u * 1.1) leave(o, 1); });
-    if (cat && Math.hypot(x - cat.x, y - (cat.y - cat.s * .35)) < cat.s * .6) {
+    if (cat && Math.hypot(x - cat.x, y - (cat.y - cat.s * .35)) < cat.s * .65) {
       cat.pet = 3; cat.mode = 'awake'; cat.mt = 25;
       earn('cat-whisperer');
+      var hx0 = cat.head ? cat.head[0] : cat.x, hy0 = cat.head ? cat.head[1] - cat.s * .2 : cat.y - cat.s * .6;
+      spawnMote(hx0 - 6, hy0, 'heart');
+      spawnMote(hx0 + 8, hy0 - 6, 'heart');
       var now = Date.now();
       if (now - lastPetCap > 8000) { lastPetCap = now; caption('The cat stretches on its warm stone.', 3600); }
+    } else if (L.bowl && L.bowl.water && Math.hypot((x - L.bowl.water.x) / L.bowl.water.rx, (y - L.bowl.water.y) / L.bowl.water.ry) < 1.05) {
+      ripple(x, y);
+      drop(x, y - 4);
     }
     if (!moving()) pond.redraw();
   });

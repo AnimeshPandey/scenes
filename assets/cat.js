@@ -11,24 +11,40 @@
     cx.fillStyle = gr; cx.beginPath(); cx.arc(0, 0, rx, 0, TAU); cx.fill(); cx.restore();
   }
 
-  // c: x, y (where the loaf meets the ground), s (loaf length), f (facing), and the eased pose.
-  function art(cx, c, now) {
-    var A = g.SceneArt, D = A.cat, h = c.s * .95 * D.h / D.w, k = h / D.h, br = 1 + Math.sin(now / 900) * .012 * (1 + (c.down || 0)), fl = (D.face || 1) !== c.f;
-    var sg = cx.createRadialGradient(0, 0, 0, 0, 0, c.s * .6); sg.addColorStop(0, 'rgba(20,22,16,.34)'); sg.addColorStop(1, 'rgba(20,22,16,0)');
-    cx.save(); cx.translate(c.x, c.y); cx.scale(1, .22); cx.fillStyle = sg; cx.beginPath(); cx.arc(0, 0, c.s * .6, 0, TAU); cx.fill(); cx.restore();
-    cx.save(); cx.translate(c.x, c.y); cx.scale(1, br);
-    A.draw(cx, 'cat', { x: 0, y: 0, h: h, flip: fl, style: A.style, dpr: g.devicePixelRatio || 1 });
-    cx.restore();
-    var hd = D.head || [0, -D.h * .6];
-    return [c.x + (fl ? -1 : 1) * hd[0] * k, c.y + hd[1] * k * br];
+  // Asymmetric diaphragmatic breathing: smooth inhale, slower exhale, brief calm pause
+  function breath(t) {
+    var u = ((t % 1) + 1) % 1;
+    if (u < .38) return Math.sin(u / .38 * Math.PI * .5);
+    if (u < .9) return Math.cos((u - .38) / .52 * Math.PI * .5);
+    return 0;
   }
 
-  function draw(cx, c, now, night) {
-    if (g.SceneArt && g.SceneArt.has('cat')) return art(cx, c, now);
-    var s = c.s, f = c.f, d = c.down || 0, br = 1 + Math.sin(now / 900) * .012 * (1 + d), y = c.yaw || 0, p = c.pitch || 0, lx = -f * .5;
-    cx.save(); cx.translate(c.x, c.y); cx.scale(f * s, s * br); cx.lineJoin = cx.lineCap = 'round';
-    var sg = cx.createRadialGradient(0, 0, 0, 0, 0, .62); sg.addColorStop(0, 'rgba(20,22,16,.34)'); sg.addColorStop(1, 'rgba(20,22,16,0)');
-    cx.save(); cx.scale(1, .22); cx.fillStyle = sg; cx.beginPath(); cx.arc(.04, .05, .62, 0, TAU); cx.fill(); cx.restore();
+  // c: x, y (where the loaf meets the stone), s (loaf length), f (facing), and the eased pose.
+  function draw(cx, c, now, night, diyaGlow) {
+    var s = c.s, f = c.f, d = c.down || 0, pet = Math.max(0, c.pet || 0);
+    var brWave = breath((now || 0) / (3600 + d * 1400));
+    var br = 1 + brWave * .022 * (1 + d * .65);
+    var purr = pet > 0 ? Math.sin(Math.min(1, pet / 2.6) * Math.PI) : 0;
+    var sy = br * (1 + purr * .055), sx = 1 / Math.sqrt(Math.max(.85, Math.min(1.2, sy)));
+    var vib = purr > .1 ? Math.sin((now || 0) / 28) * .004 * purr : 0;
+    var y = c.yaw || 0, p = c.pitch || 0, lx = -f * .5;
+    var style = g.SceneArt && g.SceneArt.style || 'plate';
+
+    cx.save(); cx.translate(c.x + vib * s, c.y);
+    if (style === 'tone') cx.filter = 'sepia(.62) saturate(.72) contrast(.96)';
+    else if (style === 'ink') cx.filter = 'grayscale(.82) contrast(1.22)';
+
+    // Dual-layer contact shadow + ambient occlusion directly under the cat's loaf
+    cx.save(); cx.scale(f * s, s);
+    var sg1 = cx.createRadialGradient(.02, .05, .04, .02, .05, .66);
+    sg1.addColorStop(0, 'rgba(18,22,16,.34)'); sg1.addColorStop(.55, 'rgba(18,22,16,.16)'); sg1.addColorStop(1, 'rgba(18,22,16,0)');
+    cx.save(); cx.scale(1, .24); cx.fillStyle = sg1; cx.beginPath(); cx.arc(.02, .18, .66, 0, TAU); cx.fill(); cx.restore();
+    var sg2 = cx.createRadialGradient(0, .02, 0, 0, .02, .48);
+    sg2.addColorStop(0, 'rgba(12,14,10,.46)'); sg2.addColorStop(1, 'rgba(12,14,10,0)');
+    cx.save(); cx.scale(1, .18); cx.fillStyle = sg2; cx.beginPath(); cx.arc(0, .1, .48, 0, TAU); cx.fill(); cx.restore();
+    cx.restore();
+
+    cx.scale(f * s * sx, s * sy); cx.lineJoin = cx.lineCap = 'round';
 
     var B = new Path2D();
     B.moveTo(-.48, 0); B.bezierCurveTo(-.57, -.06, -.53, -.4, -.25, -.45);
@@ -38,22 +54,32 @@
     soft(cx, .36, -.16, .12, .17, WH, .95, .5);
     cx.strokeStyle = css(DK, .5); cx.lineWidth = .034;
     for (var i = 0; i < 6; i++) { var x = -.38 + i * .12; cx.beginPath(); cx.moveTo(x + .02, -.52); cx.quadraticCurveTo(x - .05, -.38, x - .02 + (i % 2) * .02, -.22); cx.stroke(); }
+    // Subtle base darkening where the loaf meets the warm stone
+    var ao = cx.createLinearGradient(0, -.12, 0, .04);
+    ao.addColorStop(0, 'rgba(40,22,10,0)'); ao.addColorStop(1, 'rgba(40,22,10,.28)');
+    cx.fillStyle = ao; cx.fillRect(-.6, -.14, 1.2, .2);
+    // Warm diya rim-light catching the ginger fur after dusk
+    if (diyaGlow > .05) {
+      soft(cx, .25, -.25, .42, .32, [255, 188, 102], .22 * diyaGlow, .15);
+    }
     cx.restore();
 
-    // The tail wraps the front of the loaf; its tip twitches.
-    var tw = c.tail || 0, tip = [.33 + Math.sin(tw) * .03, -.03 - Math.max(0, Math.sin(tw * .7)) * .05];
-    var Tp = new Path2D(); Tp.moveTo(-.46, -.05); Tp.bezierCurveTo(-.5, .05, -.2, .07, .06, .045); Tp.quadraticCurveTo(.25, .03, tip[0], tip[1]);
+    // The tail wraps the front of the loaf; its tip swishes smoothly with secondary phase lag.
+    var tw = c.tail || 0;
+    var tip = [.33 + Math.sin(tw) * .038, -.035 - Math.max(0, Math.sin(tw * .72 + .4)) * .065 - purr * .04];
+    var mid = [.06 + Math.sin(tw - .6) * .015, .045 + Math.cos(tw * .6) * .008];
+    var Tp = new Path2D(); Tp.moveTo(-.46, -.05); Tp.bezierCurveTo(-.5, .05, -.2, .075, mid[0], mid[1]); Tp.quadraticCurveTo(.25, .03, tip[0], tip[1]);
     cx.strokeStyle = css(DK); cx.lineWidth = .085; cx.stroke(Tp); cx.strokeStyle = css(FUR); cx.lineWidth = .07; cx.stroke(Tp);
     cx.strokeStyle = css(LT, .5); cx.lineWidth = .02; cx.save(); cx.translate(0, -.015); cx.stroke(Tp); cx.restore();
     cx.strokeStyle = css(DK, .7); cx.lineWidth = .02;
     [-.25, -.05, .14].forEach(function (u) { cx.beginPath(); cx.moveTo(u, .01); cx.lineTo(u + .015, .075); cx.stroke(); });
     cx.fillStyle = css(WH); [[.34, -.012], [.45, -.006]].forEach(function (q) { cx.beginPath(); cx.ellipse(q[0], q[1], .05, .026, 0, 0, TAU); cx.fill(); });
 
-    // Head: drops onto the paws to sleep; the face turns to look.
-    var hx = .38 + d * .05, hy = -.5 + d * .2 + p * .03;
-    cx.save(); cx.translate(hx, hy); cx.rotate(d * .15 + (c.tilt || 0));
+    // Head: drops onto the paws to sleep; lifts warmly when petted; turns to track birds.
+    var hx = .38 + d * .05, hy = -.5 + d * .2 + p * .03 - purr * .035;
+    cx.save(); cx.translate(hx, hy); cx.rotate(d * .15 + (c.tilt || 0) - purr * .08);
     ear(cx, -.12 + y * .02, -.12, -.15, -.33, -.02, -.18, c.flick || 0, lx);
-    ear(cx, .06 + y * .02, -.17, .15, -.33, .16, -.1, 0, lx);
+    ear(cx, .06 + y * .02, -.17, .15, -.33, .16, -.1, (c.flick || 0) * -.35, lx);
     var Hd = new Path2D(); Hd.moveTo(-.2, -.02); Hd.bezierCurveTo(-.21, -.15, -.1, -.2, .01, -.2); Hd.bezierCurveTo(.13, -.2, .22, -.13, .21, -.02); Hd.bezierCurveTo(.21, .1, .1, .15, 0, .15); Hd.bezierCurveTo(-.11, .15, -.2, .09, -.2, -.02);
     paint(cx, Hd, lx, -.1, .3);
     cx.save(); cx.clip(Hd);
@@ -62,17 +88,24 @@
     cx.strokeStyle = css(DK, .55); cx.lineWidth = .022;
     [-.04, .02, .08].forEach(function (u, i) { cx.beginPath(); cx.moveTo(u + fx * .5, -.19); cx.lineTo(u + fx * .5 + (i - 1) * .01, -.11); cx.stroke(); });
     [[-.2, .0, -.13, .02], [-.2, .05, -.14, .05], [.21, 0, .15, .02], [.21, .05, .16, .05]].forEach(function (q) { cx.beginPath(); cx.moveTo(q[0], q[1]); cx.lineTo(q[2] + fx * .3, q[3]); cx.stroke(); });
+    if (diyaGlow > .05) soft(cx, .08, .02, .22, .18, [255, 196, 110], .18 * diyaGlow, .1);
     cx.restore();
     var open = Math.max(0, Math.min(1, c.eyes == null ? 1 : c.eyes)) * (1 - (c.blink || 0));
     [-.065, .085].forEach(function (u) {
       var ex = u + fx, ey = -.03 + fy;
+      if (purr > .35) {
+        // Happy arched crescent eyes when petted (^_^)
+        cx.strokeStyle = css(DK, .92); cx.lineWidth = .016; cx.beginPath();
+        cx.moveTo(ex - .036, ey + .006); cx.quadraticCurveTo(ex, ey - .022, ex + .036, ey + .006); cx.stroke();
+        return;
+      }
       if (open < .12) { cx.strokeStyle = css(DK, .9); cx.lineWidth = .014; cx.beginPath(); cx.moveTo(ex - .035, ey); cx.quadraticCurveTo(ex, ey + .018, ex + .035, ey); cx.stroke(); return; }
       cx.save(); cx.beginPath(); cx.moveTo(ex - .04, ey); cx.quadraticCurveTo(ex, ey - .045 * open, ex + .04, ey); cx.quadraticCurveTo(ex, ey + .04 * open, ex - .04, ey); cx.closePath();
       cx.fillStyle = css(IR); cx.fill(); cx.clip();
       soft(cx, ex, ey + .01, .04, .03, [150, 150, 40], .6, .2);
       var pw = night ? .022 : .007 + (c.wide || 0) * .012;
       cx.fillStyle = css([20, 14, 10]); cx.beginPath(); cx.ellipse(ex + y * .01, ey, pw, .032, 0, 0, TAU); cx.fill();
-      cx.fillStyle = css([255, 255, 255], .85); cx.beginPath(); cx.arc(ex - .012 * f, ey - .014, .007, 0, TAU); cx.fill();
+      cx.fillStyle = css([255, 255, 255], .88); cx.beginPath(); cx.arc(ex - .012 * f, ey - .014, .0075, 0, TAU); cx.fill();
       cx.restore();
       cx.strokeStyle = css(DK); cx.lineWidth = .01; cx.beginPath(); cx.moveTo(ex - .04, ey); cx.quadraticCurveTo(ex, ey - .045 * open, ex + .04, ey); cx.stroke();
     });
@@ -84,7 +117,7 @@
     cx.stroke();
     cx.restore();
     cx.restore();
-    return [c.x + f * hx * s, c.y + hy * s * br];
+    return [c.x + f * hx * s * sx, c.y + hy * s * sy];
   }
 
   function ear(cx, ax, ay, tx, ty, bx, by, flick, lx) {
