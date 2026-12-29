@@ -84,6 +84,24 @@
       "height": 1080,
       "kb": 587.9,
       "usage": "Steam Store Screenshot \u2014 Room 8: Bioluminescent Lagoon"
+    },
+    "steam-client-icon-256x256.png": {
+      "width": 256,
+      "height": 256,
+      "kb": 123.0,
+      "usage": "Steam Client / Desktop App Square Icon"
+    },
+    "steam-screenshot-9-haveli-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 501.6,
+      "usage": "Steam Store Screenshot \u2014 Room 9: Indian Haveli Stepwell"
+    },
+    "steam-screenshot-10-conservatory-1920x1080.jpg": {
+      "width": 1920,
+      "height": 1080,
+      "kb": 580.5,
+      "usage": "Steam Store Screenshot \u2014 Room 10: Victorian Conservatory"
     }
   }
 }

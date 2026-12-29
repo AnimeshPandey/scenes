@@ -42,10 +42,13 @@ python3 tools/assets/pack_waves10_13.py
 # Re-pack Waves 14–16 (6 global birds, Rooms 6–8 Tidepool/Terrarium/Bioluminescent, weather atlas, 4 companions, 8 Steam screenshots)
 python3 tools/assets/pack_waves14_16.py
 
-# Validate every WebP header, dimensions, alpha channel, size budget, UV rect, pack union, and all 8 motion-rig physics solvers
+# Re-pack Waves 17–19 (18 Field Guide bird portraits, 16 achievement badges, app/PWA/Steam icons, og.jpg, water normal + canopy gobo, bird actions FX, 6 final flagship birds -> 48 species, 2 courtyard fish -> 26 fish, Rooms 9–10 Haveli & Conservatory + screenshots)
+python3 tools/assets/pack_waves17_19.py
+
+# Validate every WebP header, dimensions, alpha channel, size budget, UV rect, pack union, icons, store art, and all 8 motion-rig physics solvers
 node test/check.js
 
-# Visually inspect all 8 rooms, weather modes, theme papers & biological animations live
+# Visually inspect all 10 rooms, canopy gobo, weather modes, theme papers & biological animations live
 python3 -m http.server 8000  # open http://localhost:8000/tools/motion-preview.html
 
 # Build a file://-safe data-URI bundle for Wallpaper Engine / Lively

@@ -1,0 +1,29 @@
+{
+  "file": "fish-courtyard-atlas.webp",
+  "width": 1024,
+  "height": 256,
+  "sprites": {
+    "platinum-butterfly": {
+      "x": 0,
+      "y": 0,
+      "w": 512,
+      "h": 256,
+      "u0": 0.0,
+      "v0": 0.0,
+      "u1": 0.5,
+      "v1": 1.0,
+      "wave": "18"
+    },
+    "calico-oranda": {
+      "x": 512,
+      "y": 0,
+      "w": 512,
+      "h": 256,
+      "u0": 0.5,
+      "v0": 0.0,
+      "u1": 1.0,
+      "v1": 1.0,
+      "wave": "18"
+    }
+  }
+}
