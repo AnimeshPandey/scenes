@@ -1,0 +1,41 @@
+{
+  "generatedDate": "2026-12-29",
+  "textFree": true,
+  "assets": {
+    "steam-header-920x430.png": {
+      "width": 920,
+      "height": 430,
+      "kb": 656.9
+    },
+    "steam-main-capsule-616x353.png": {
+      "width": 616,
+      "height": 353,
+      "kb": 377.0
+    },
+    "steam-small-capsule-462x174.png": {
+      "width": 462,
+      "height": 174,
+      "kb": 163.7
+    },
+    "steam-library-hero-1920x620.png": {
+      "width": 1920,
+      "height": 620,
+      "kb": 1705.7
+    },
+    "steam-library-capsule-600x900.png": {
+      "width": 600,
+      "height": 900,
+      "kb": 933.9
+    },
+    "steam-page-bg-1438x810.jpg": {
+      "width": 1438,
+      "height": 810,
+      "kb": 275.4
+    },
+    "workshop-preview-1024x1024.jpg": {
+      "width": 1024,
+      "height": 1024,
+      "kb": 335.6
+    }
+  }
+}

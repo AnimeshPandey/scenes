@@ -42,5 +42,104 @@
       }
     },
     "kb": 14.6
+  },
+  "coats": {
+    "ginger-tabby": {
+      "fur": "cat-fur.webp",
+      "faces": "cat-faces.webp",
+      "wave": "1"
+    },
+    "calico": {
+      "fur": "cat-calico-fur.webp",
+      "furKb": 37.1,
+      "faces": "cat-alt-faces.webp",
+      "faceSprite": "calico",
+      "wave": "5c"
+    },
+    "tuxedo": {
+      "fur": "cat-tuxedo-fur.webp",
+      "furKb": 20.8,
+      "faces": "cat-alt-faces.webp",
+      "faceSprite": "tuxedo",
+      "wave": "5c"
+    },
+    "siamese": {
+      "fur": "cat-siamese-fur.webp",
+      "furKb": 32.7,
+      "faces": "cat-alt-faces.webp",
+      "faceSprite": "siamese",
+      "wave": "5c"
+    },
+    "grey-tabby": {
+      "fur": "cat-grey-tabby-fur.webp",
+      "furKb": 36.6,
+      "faces": "cat-alt-faces.webp",
+      "faceSprite": "grey-tabby",
+      "wave": "5c"
+    }
+  },
+  "altFaces": {
+    "file": "cat-alt-faces.webp",
+    "width": 512,
+    "height": 512,
+    "kb": 34.5,
+    "sprites": {
+      "calico": {
+        "x": 14,
+        "y": 10,
+        "w": 228,
+        "h": 236,
+        "u0": 0.027344,
+        "v0": 0.519531,
+        "u1": 0.472656,
+        "v1": 0.980469,
+        "anchor": [
+          0.5,
+          0.5
+        ]
+      },
+      "tuxedo": {
+        "x": 267,
+        "y": 10,
+        "w": 234,
+        "h": 236,
+        "u0": 0.521484,
+        "v0": 0.519531,
+        "u1": 0.978516,
+        "v1": 0.980469,
+        "anchor": [
+          0.5,
+          0.5
+        ]
+      },
+      "siamese": {
+        "x": 15,
+        "y": 266,
+        "w": 225,
+        "h": 236,
+        "u0": 0.029297,
+        "v0": 0.019531,
+        "u1": 0.46875,
+        "v1": 0.480469,
+        "anchor": [
+          0.5,
+          0.5
+        ]
+      },
+      "grey-tabby": {
+        "x": 271,
+        "y": 266,
+        "w": 226,
+        "h": 236,
+        "u0": 0.529297,
+        "v0": 0.019531,
+        "u1": 0.970703,
+        "v1": 0.480469,
+        "anchor": [
+          0.5,
+          0.5
+        ]
+      }
+    }
   }
 }
