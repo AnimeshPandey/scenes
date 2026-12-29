@@ -26,12 +26,13 @@ assert.strictEqual(log.v.length, 0);
 assert.ok(log.seen.bulbul && log.seen.myna, 'first sightings survive midnight');
 console.log('clock checks pass');
 
-// Staged 3D asset integrity checks (Waves 1 through 4)
+// Staged 3D asset integrity checks (Waves 1 through 9)
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const DIR_3D = path.join(__dirname, '..', 'assets', '3d');
+const ROOT = path.join(__dirname, '..');
+const DIR_3D = path.join(ROOT, 'assets', '3d');
 const manifest = JSON.parse(fs.readFileSync(path.join(DIR_3D, 'manifest.json'), 'utf8'));
 
 function parseWebP(buf, label) {
@@ -66,8 +67,25 @@ const BUDGETS_KB = {
   'tx-terracotta.webp': 40,
   'tx-bark.webp': 40,
   'tx-paper.webp': 30,
+  'tx-river-bed.webp': 120,
+  'tx-river-slate.webp': 40,
+  'tx-lake-bed.webp': 120,
+  'tx-granite.webp': 40,
+  'tx-aurora-sky.webp': 110,
+  'tx-reef-sand.webp': 120,
+  'tx-soil-bed.webp': 40,
+  'tx-theme-woodblock.webp': 35,
+  'tx-theme-linen.webp': 35,
+  'tx-theme-blueprint.webp': 35,
+  'tx-theme-papercut.webp': 35,
   'plants-atlas.webp': 150,
   'koi-atlas.webp': 150,
+  'fish-extra-atlas.webp': 150,
+  'critters-atlas.webp': 45,
+  'room-river-atlas.webp': 60,
+  'room-mountain-atlas.webp': 60,
+  'room-reef-atlas.webp': 180,
+  'planting-atlas.webp': 150,
 };
 
 function checkWebP(file, expW, expH, needAlpha, maxKb) {
@@ -94,36 +112,58 @@ function checkRects(sprites, w, h, label) {
   }
 }
 
-for (const [id, t] of Object.entries(manifest.textures)) {
+// 1. All 18 seamless textures
+const texEntries = Object.entries(manifest.textures);
+assert.strictEqual(texEntries.length, 18, 'expected 18 seamless textures');
+for (const [id, t] of texEntries) {
   checkWebP(t.file, t.width, t.height, false);
 }
 
-const plantsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.plants.meta), 'utf8'));
-checkWebP(manifest.atlases.plants.image, plantsMeta.width, plantsMeta.height, true);
-checkRects(plantsMeta.sprites, plantsMeta.width, plantsMeta.height, 'plants');
+// 2. Single-image atlases (plants, koi, fishExtra, critters, rooms, planting)
+const singleAtlases = [
+  ['plants', true, 50],
+  ['koi', false, 8],
+  ['fishExtra', false, 8],
+  ['critters', true, 7],
+  ['roomRiver', true, 12],
+  ['roomMountain', true, 10],
+  ['roomReef', true, 30],
+  ['planting', true, 24],
+];
+for (const [key, needAlpha, minSprites] of singleAtlases) {
+  const a = manifest.atlases[key];
+  const meta = JSON.parse(fs.readFileSync(path.join(DIR_3D, a.meta), 'utf8'));
+  checkWebP(a.image, meta.width, meta.height, needAlpha);
+  checkRects(meta.sprites, meta.width, meta.height, key);
+  assert.ok(Object.keys(meta.sprites).length >= minSprites, `${key} expected >=${minSprites} sprites`);
+}
 
-const koiMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.koi.meta), 'utf8'));
-checkWebP(manifest.atlases.koi.image, koiMeta.width, koiMeta.height, false);
-checkRects(koiMeta.sprites, koiMeta.width, koiMeta.height, 'koi');
-assert.strictEqual(Object.keys(koiMeta.sprites).length, 8, 'expected 8 koi skins');
-
+// 3. All 30 bird species across Waves 1-5a
 const birdsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.birds.meta), 'utf8'));
 const birdEntries = Object.entries(birdsMeta.species);
-assert.strictEqual(birdEntries.length, 24, 'expected 24 bird species across Waves 1-4');
-const validRegions = new Set(['india', 'us', 'uk']);
+assert.strictEqual(birdEntries.length, 30, 'expected 30 bird species across Waves 1-5a');
+const validRegions = new Set(['india', 'us', 'uk', 'asia']);
 for (const [sp, spec] of birdEntries) {
   checkWebP(spec.file, birdsMeta.atlasSize, birdsMeta.atlasSize, true, 30);
   checkRects(spec.parts, birdsMeta.atlasSize, birdsMeta.atlasSize, 'bird.' + sp);
   assert.ok(validRegions.has(spec.region), `bird.${sp} invalid region: ${spec.region}`);
-  assert.ok(spec.wave && spec.sex && spec.season, `bird.${sp} missing wave/sex/season metadata`);
+  assert.ok(spec.wave && spec.sex && spec.season, `bird.${sp} missing metadata`);
 }
 
+// 4. Cat coats (Wave 1 ginger + 4 Wave 5c coats)
 const catMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.cat.meta), 'utf8'));
 const catFurKb = checkWebP(catMeta.fur.file, catMeta.fur.width, catMeta.fur.height, false);
 const catFacesKb = checkWebP(catMeta.faces.file, catMeta.faces.width, catMeta.faces.height, true);
 assert.ok(catFurKb + catFacesKb <= 60.05, `cat pair exceeds 60 KB (${(catFurKb + catFacesKb).toFixed(1)} KB)`);
 checkRects(catMeta.faces.sprites, catMeta.faces.width, catMeta.faces.height, 'cat.faces');
+assert.strictEqual(Object.keys(catMeta.coats).length, 5, 'expected 5 resident cat coats');
+for (const [cid, cspec] of Object.entries(catMeta.coats)) {
+  if (cid !== 'ginger-tabby') checkWebP(cspec.fur, 512, 512, false, 40);
+}
+checkWebP(catMeta.altFaces.file, catMeta.altFaces.width, catMeta.altFaces.height, true, 40);
+checkRects(catMeta.altFaces.sprites, catMeta.altFaces.width, catMeta.altFaces.height, 'cat.altFaces');
 
+// 5. All 6 seasonal prop atlases
 const seasonsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.seasons.meta), 'utf8'));
 const seasonEntries = Object.entries(seasonsMeta.seasons);
 assert.strictEqual(seasonEntries.length, 6, 'expected 6 seasonal prop atlases');
@@ -132,7 +172,7 @@ for (const [season, spec] of seasonEntries) {
   checkRects(spec.sprites, spec.width, spec.height, 'season.' + season);
 }
 
-// Verify every file referenced by manifest.packs exists
+// 6. Pack index completeness (69 unique WebPs across 14 packs)
 const packUnion = new Set();
 for (const [packName, files] of Object.entries(manifest.packs || {})) {
   assert.ok(files.length > 0, `empty pack ${packName}`);
@@ -141,12 +181,22 @@ for (const [packName, files] of Object.entries(manifest.packs || {})) {
     packUnion.add(f);
   }
 }
-assert.strictEqual(packUnion.size, 41, 'expected 41 unique WebPs across all packs');
+assert.strictEqual(packUnion.size, 69, 'expected 69 unique WebPs across all packs');
 
-const bundlerAll = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'build-3d-data-uris.mjs'), '--check'], { encoding: 'utf8' });
-assert.ok(bundlerAll.includes('41 WebPs') && bundlerAll.includes('5 JSON atlases'), 'unexpected full bundler output: ' + bundlerAll);
+// 7. Store art & raw archive presence
+const storeManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'store-art', 'store-manifest.json'), 'utf8'));
+assert.strictEqual(Object.keys(storeManifest.assets).length, 7, 'expected 7 Steam/Workshop store art files');
+for (const fname of Object.keys(storeManifest.assets)) {
+  assert.ok(fs.existsSync(path.join(ROOT, 'store-art', fname)), 'missing store-art/' + fname);
+}
+assert.ok(fs.existsSync(path.join(ROOT, 'raw-assets', 'wave1', 'style-anchor.jpg')), 'missing raw style-anchor.jpg');
+assert.ok(fs.existsSync(path.join(ROOT, 'tools', 'assets', 'pipeline.py')), 'missing tools/assets/pipeline.py');
 
-const bundlerW1 = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'build-3d-data-uris.mjs'), '--pack=wave1', '--check'], { encoding: 'utf8' });
-assert.ok(bundlerW1.includes('17 WebPs') && bundlerW1.includes('5 JSON atlases'), 'unexpected wave1 bundler output: ' + bundlerW1);
+// 8. Data-URI bundler (both full 69-WebP bundle and lightweight Wave 1 bundle)
+const bundlerAll = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-3d-data-uris.mjs'), '--check'], { encoding: 'utf8' });
+assert.ok(bundlerAll.includes('69 WebPs') && bundlerAll.includes('11 JSON atlases'), 'unexpected full bundler output: ' + bundlerAll);
 
-console.log('3D Waves 1-4 asset checks pass (41 WebPs, 5 atlases, full + wave1 data-URI bundler OK)');
+const bundlerW1 = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-3d-data-uris.mjs'), '--pack=wave1', '--check'], { encoding: 'utf8' });
+assert.ok(bundlerW1.includes('17 WebPs') && bundlerW1.includes('11 JSON atlases'), 'unexpected wave1 bundler output: ' + bundlerW1);
+
+console.log('3D Waves 1-9 asset checks pass (69 WebPs, 11 JSON atlases, 7 store capsules, raw archive & tools OK)');

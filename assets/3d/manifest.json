@@ -1,65 +1,27 @@
 {
-  "version": 2,
+  "version": 3,
   "generatedDate": "2026-12-29",
   "generator": "AI image generation",
   "colorSpace": "SRGBColorSpace",
   "textures": {
-    "tx-floor": {
-      "file": "tx-floor.webp",
-      "width": 1024,
-      "height": 1024,
-      "wrap": "RepeatWrapping",
-      "seamless": true,
-      "kb": 92.1
-    },
-    "tx-stone": {
-      "file": "tx-stone.webp",
-      "width": 512,
-      "height": 512,
-      "wrap": "RepeatWrapping",
-      "seamless": true,
-      "kb": 34.0
-    },
-    "tx-moss": {
-      "file": "tx-moss.webp",
-      "width": 512,
-      "height": 512,
-      "wrap": "RepeatWrapping",
-      "seamless": true,
-      "kb": 38.9
-    },
-    "tx-grass": {
-      "file": "tx-grass.webp",
-      "width": 512,
-      "height": 512,
-      "wrap": "RepeatWrapping",
-      "seamless": true,
-      "kb": 39.0
-    },
-    "tx-terracotta": {
-      "file": "tx-terracotta.webp",
-      "width": 512,
-      "height": 512,
-      "wrap": "RepeatWrapping",
-      "seamless": true,
-      "kb": 14.9
-    },
-    "tx-bark": {
-      "file": "tx-bark.webp",
-      "width": 512,
-      "height": 512,
-      "wrap": "RepeatWrapping",
-      "seamless": true,
-      "kb": 36.9
-    },
-    "tx-paper": {
-      "file": "tx-paper.webp",
-      "width": 512,
-      "height": 512,
-      "wrap": "RepeatWrapping",
-      "seamless": true,
-      "kb": 13.5
-    }
+    "tx-floor": { "file": "tx-floor.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 92.1, "pack": "wave1" },
+    "tx-stone": { "file": "tx-stone.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 34.0, "pack": "wave1" },
+    "tx-moss": { "file": "tx-moss.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 38.9, "pack": "wave1" },
+    "tx-grass": { "file": "tx-grass.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 39.0, "pack": "wave1" },
+    "tx-terracotta": { "file": "tx-terracotta.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 14.9, "pack": "wave1" },
+    "tx-bark": { "file": "tx-bark.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 36.9, "pack": "wave1" },
+    "tx-paper": { "file": "tx-paper.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 13.5, "pack": "wave1" },
+    "tx-river-bed": { "file": "tx-river-bed.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 109.9, "pack": "room-river" },
+    "tx-river-slate": { "file": "tx-river-slate.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 33.8, "pack": "room-river" },
+    "tx-lake-bed": { "file": "tx-lake-bed.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 113.5, "pack": "room-mountain" },
+    "tx-granite": { "file": "tx-granite.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 30.4, "pack": "room-mountain" },
+    "tx-aurora-sky": { "file": "tx-aurora-sky.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 87.4, "pack": "room-mountain" },
+    "tx-reef-sand": { "file": "tx-reef-sand.webp", "width": 1024, "height": 1024, "wrap": "RepeatWrapping", "seamless": true, "kb": 105.8, "pack": "room-reef" },
+    "tx-soil-bed": { "file": "tx-soil-bed.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 37.4, "pack": "planting" },
+    "tx-theme-woodblock": { "file": "tx-theme-woodblock.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 15.0, "pack": "themes" },
+    "tx-theme-linen": { "file": "tx-theme-linen.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 14.0, "pack": "themes" },
+    "tx-theme-blueprint": { "file": "tx-theme-blueprint.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 25.3, "pack": "themes" },
+    "tx-theme-papercut": { "file": "tx-theme-papercut.webp", "width": 512, "height": 512, "wrap": "RepeatWrapping", "seamless": true, "kb": 19.7, "pack": "themes" }
   },
   "atlases": {
     "plants": {
@@ -73,6 +35,18 @@
       "meta": "koi-atlas.json",
       "wrap": "ClampToEdgeWrapping",
       "alpha": false
+    },
+    "fishExtra": {
+      "image": "fish-extra-atlas.webp",
+      "meta": "fish-extra-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": false
+    },
+    "critters": {
+      "image": "critters-atlas.webp",
+      "meta": "critters-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
     },
     "birds": {
       "meta": "birds-atlas.json",
@@ -102,13 +76,26 @@
         "bird-blackbird.webp",
         "bird-european-goldfinch.webp",
         "bird-woodpigeon.webp",
-        "bird-wren.webp"
+        "bird-wren.webp",
+        "bird-kingfisher.webp",
+        "bird-white-eye.webp",
+        "bird-japanese-tit.webp",
+        "bird-azure-magpie.webp",
+        "bird-hoopoe.webp",
+        "bird-barbet.webp"
       ]
     },
     "cat": {
       "meta": "cat-atlas.json",
       "fur": "cat-fur.webp",
-      "faces": "cat-faces.webp"
+      "faces": "cat-faces.webp",
+      "files": [
+        "cat-calico-fur.webp",
+        "cat-tuxedo-fur.webp",
+        "cat-siamese-fur.webp",
+        "cat-grey-tabby-fur.webp",
+        "cat-alt-faces.webp"
+      ]
     },
     "seasons": {
       "meta": "seasons-atlas.json",
@@ -122,6 +109,30 @@
         "season-autumn.webp",
         "season-snow.webp"
       ]
+    },
+    "roomRiver": {
+      "image": "room-river-atlas.webp",
+      "meta": "room-river-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "roomMountain": {
+      "image": "room-mountain-atlas.webp",
+      "meta": "room-mountain-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "roomReef": {
+      "image": "room-reef-atlas.webp",
+      "meta": "room-reef-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "planting": {
+      "image": "planting-atlas.webp",
+      "meta": "planting-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
     }
   },
   "packs": {
@@ -177,6 +188,50 @@
       "bird-european-goldfinch.webp",
       "bird-woodpigeon.webp",
       "bird-wren.webp"
+    ],
+    "wave5a": [
+      "bird-kingfisher.webp",
+      "bird-white-eye.webp",
+      "bird-japanese-tit.webp",
+      "bird-azure-magpie.webp",
+      "bird-hoopoe.webp",
+      "bird-barbet.webp"
+    ],
+    "wave5b": [
+      "fish-extra-atlas.webp",
+      "critters-atlas.webp"
+    ],
+    "wave5c": [
+      "cat-calico-fur.webp",
+      "cat-tuxedo-fur.webp",
+      "cat-siamese-fur.webp",
+      "cat-grey-tabby-fur.webp",
+      "cat-alt-faces.webp"
+    ],
+    "room-river": [
+      "tx-river-bed.webp",
+      "tx-river-slate.webp",
+      "room-river-atlas.webp"
+    ],
+    "room-mountain": [
+      "tx-lake-bed.webp",
+      "tx-granite.webp",
+      "tx-aurora-sky.webp",
+      "room-mountain-atlas.webp"
+    ],
+    "room-reef": [
+      "tx-reef-sand.webp",
+      "room-reef-atlas.webp"
+    ],
+    "planting": [
+      "tx-soil-bed.webp",
+      "planting-atlas.webp"
+    ],
+    "themes": [
+      "tx-theme-woodblock.webp",
+      "tx-theme-linen.webp",
+      "tx-theme-blueprint.webp",
+      "tx-theme-papercut.webp"
     ]
   }
 }
