@@ -25,3 +25,106 @@ log = C.merge(log, [], day + 30 * h);
 assert.strictEqual(log.v.length, 0);
 assert.ok(log.seen.bulbul && log.seen.myna, 'first sightings survive midnight');
 console.log('clock checks pass');
+
+// Staged Wave 1 3D asset integrity checks
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const DIR_3D = path.join(__dirname, '..', 'assets', '3d');
+const manifest = JSON.parse(fs.readFileSync(path.join(DIR_3D, 'manifest.json'), 'utf8'));
+
+function parseWebP(buf, label) {
+  assert.strictEqual(buf.slice(0, 4).toString('ascii'), 'RIFF', label + ': missing RIFF');
+  assert.strictEqual(buf.slice(8, 12).toString('ascii'), 'WEBP', label + ': missing WEBP');
+  const fourcc = buf.slice(12, 16).toString('ascii');
+  if (fourcc === 'VP8X') {
+    const flags = buf[20];
+    const w = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+    const h = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+    return { w, h, alpha: Boolean(flags & 0x10) };
+  }
+  if (fourcc === 'VP8 ') {
+    const w = buf.readUInt16LE(26) & 0x3fff;
+    const h = buf.readUInt16LE(28) & 0x3fff;
+    return { w, h, alpha: false };
+  }
+  if (fourcc === 'VP8L') {
+    const bits = buf.readUInt32LE(21);
+    const w = (bits & 0x3fff) + 1;
+    const h = ((bits >> 14) & 0x3fff) + 1;
+    return { w, h, alpha: Boolean((bits >> 28) & 1) };
+  }
+  throw new Error(label + ': unknown WebP chunk ' + fourcc);
+}
+
+const BUDGETS_KB = {
+  'tx-floor.webp': 120,
+  'tx-stone.webp': 40,
+  'tx-moss.webp': 40,
+  'tx-grass.webp': 40,
+  'tx-terracotta.webp': 40,
+  'tx-bark.webp': 40,
+  'tx-paper.webp': 30,
+  'plants-atlas.webp': 150,
+  'koi-atlas.webp': 150,
+  'bird-bulbul.webp': 30,
+  'bird-myna.webp': 30,
+  'bird-sparrow.webp': 30,
+  'bird-parakeet.webp': 30,
+  'bird-robin.webp': 30,
+  'bird-sunbird.webp': 30,
+};
+
+function checkWebP(file, expW, expH, needAlpha) {
+  const full = path.join(DIR_3D, file);
+  assert.ok(fs.existsSync(full), 'missing ' + file);
+  const buf = fs.readFileSync(full);
+  const info = parseWebP(buf, file);
+  assert.strictEqual(info.w, expW, file + ' width');
+  assert.strictEqual(info.h, expH, file + ' height');
+  if (needAlpha) assert.ok(info.alpha, file + ' must carry an alpha channel');
+  const kb = buf.length / 1024;
+  if (BUDGETS_KB[file]) assert.ok(kb <= BUDGETS_KB[file] + 0.05, `${file} exceeds ${BUDGETS_KB[file]} KB (${kb.toFixed(1)} KB)`);
+  return kb;
+}
+
+function checkRects(sprites, w, h, label) {
+  const entries = Object.entries(sprites);
+  assert.ok(entries.length > 0, label + ' has no sprites');
+  for (const [name, r] of entries) {
+    assert.ok(r.x >= 0 && r.y >= 0 && r.w > 0 && r.h > 0, `${label}.${name} invalid rect`);
+    assert.ok(r.x + r.w <= w && r.y + r.h <= h, `${label}.${name} out of bounds (${w}x${h})`);
+    assert.ok(r.u0 >= 0 && r.u1 <= 1 && r.v0 >= 0 && r.v1 <= 1 && r.u0 < r.u1 && r.v0 < r.v1, `${label}.${name} invalid UVs`);
+  }
+}
+
+for (const [id, t] of Object.entries(manifest.textures)) {
+  checkWebP(t.file, t.width, t.height, false);
+}
+
+const plantsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.plants.meta), 'utf8'));
+checkWebP(manifest.atlases.plants.image, plantsMeta.width, plantsMeta.height, true);
+checkRects(plantsMeta.sprites, plantsMeta.width, plantsMeta.height, 'plants');
+
+const koiMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.koi.meta), 'utf8'));
+checkWebP(manifest.atlases.koi.image, koiMeta.width, koiMeta.height, false);
+checkRects(koiMeta.sprites, koiMeta.width, koiMeta.height, 'koi');
+assert.strictEqual(Object.keys(koiMeta.sprites).length, 8, 'expected 8 koi skins');
+
+const birdsMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.birds.meta), 'utf8'));
+assert.strictEqual(Object.keys(birdsMeta.species).length, 6, 'expected 6 bird species');
+for (const [sp, spec] of Object.entries(birdsMeta.species)) {
+  checkWebP(spec.file, birdsMeta.atlasSize, birdsMeta.atlasSize, true);
+  checkRects(spec.parts, birdsMeta.atlasSize, birdsMeta.atlasSize, 'bird.' + sp);
+}
+
+const catMeta = JSON.parse(fs.readFileSync(path.join(DIR_3D, manifest.atlases.cat.meta), 'utf8'));
+const catFurKb = checkWebP(catMeta.fur.file, catMeta.fur.width, catMeta.fur.height, false);
+const catFacesKb = checkWebP(catMeta.faces.file, catMeta.faces.width, catMeta.faces.height, true);
+assert.ok(catFurKb + catFacesKb <= 60.05, `cat pair exceeds 60 KB (${(catFurKb + catFacesKb).toFixed(1)} KB)`);
+checkRects(catMeta.faces.sprites, catMeta.faces.width, catMeta.faces.height, 'cat.faces');
+
+const bundlerOut = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'build-3d-data-uris.mjs'), '--check'], { encoding: 'utf8' });
+assert.ok(bundlerOut.includes('17 WebPs') && bundlerOut.includes('4 JSON atlases'), 'unexpected bundler output: ' + bundlerOut);
+console.log('3D Wave 1 asset checks pass (17 WebPs, 4 atlases, data-URI bundler OK)');

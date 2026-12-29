@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "generatedDate": "2026-12-29",
+  "generator": "AI image generation",
+  "colorSpace": "SRGBColorSpace",
+  "textures": {
+    "tx-floor": {
+      "file": "tx-floor.webp",
+      "width": 1024,
+      "height": 1024,
+      "wrap": "RepeatWrapping",
+      "seamless": true,
+      "kb": 92.1
+    },
+    "tx-stone": {
+      "file": "tx-stone.webp",
+      "width": 512,
+      "height": 512,
+      "wrap": "RepeatWrapping",
+      "seamless": true,
+      "kb": 34.0
+    },
+    "tx-moss": {
+      "file": "tx-moss.webp",
+      "width": 512,
+      "height": 512,
+      "wrap": "RepeatWrapping",
+      "seamless": true,
+      "kb": 38.9
+    },
+    "tx-grass": {
+      "file": "tx-grass.webp",
+      "width": 512,
+      "height": 512,
+      "wrap": "RepeatWrapping",
+      "seamless": true,
+      "kb": 39.0
+    },
+    "tx-terracotta": {
+      "file": "tx-terracotta.webp",
+      "width": 512,
+      "height": 512,
+      "wrap": "RepeatWrapping",
+      "seamless": true,
+      "kb": 14.9
+    },
+    "tx-bark": {
+      "file": "tx-bark.webp",
+      "width": 512,
+      "height": 512,
+      "wrap": "RepeatWrapping",
+      "seamless": true,
+      "kb": 36.9
+    },
+    "tx-paper": {
+      "file": "tx-paper.webp",
+      "width": 512,
+      "height": 512,
+      "wrap": "RepeatWrapping",
+      "seamless": true,
+      "kb": 13.5
+    }
+  },
+  "atlases": {
+    "plants": {
+      "image": "plants-atlas.webp",
+      "meta": "plants-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true
+    },
+    "koi": {
+      "image": "koi-atlas.webp",
+      "meta": "koi-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": false
+    },
+    "birds": {
+      "meta": "birds-atlas.json",
+      "wrap": "ClampToEdgeWrapping",
+      "alpha": true,
+      "files": [
+        "bird-bulbul.webp",
+        "bird-myna.webp",
+        "bird-sparrow.webp",
+        "bird-parakeet.webp",
+        "bird-robin.webp",
+        "bird-sunbird.webp"
+      ]
+    },
+    "cat": {
+      "meta": "cat-atlas.json",
+      "fur": "cat-fur.webp",
+      "faces": "cat-faces.webp"
+    }
+  }
+}
