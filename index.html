@@ -24,7 +24,7 @@
 <body>
 <main id="garden" class="pond">
   <h1 class="sr-only">Scenes: the pond garden</h1>
-  <canvas id="koi" aria-label="The koi pond. Tap the water, or press Enter or F, to feed the koi."></canvas>
+  <canvas id="koi" aria-label="The koi pond. Tap the water, or press Enter or F, to feed the koi. Tap the sleeping cat to pet it."></canvas>
   <canvas id="bank" aria-hidden="true"></canvas>
   <canvas id="life" aria-hidden="true"></canvas>
   <div id="grade" aria-hidden="true"></div>
@@ -39,6 +39,7 @@
   </div>
 
   <p id="caption" role="status" aria-live="polite"></p>
+  <a id="credit" href="https://scenes.anmshpndy.com/">scenes.anmshpndy.com</a>
 </main>
 
 <nav class="bar" aria-label="Garden controls">
@@ -70,8 +71,6 @@
   </button>
 </nav>
 
-<a id="credit" href="https://scenes.anmshpndy.com/">scenes.anmshpndy.com</a>
-
 <dialog id="log" aria-labelledby="log-title">
   <header class="sheet-head">
     <div class="sheet-title-wrap">
@@ -98,6 +97,14 @@
         <div class="progress-track"><div id="seen-fill" class="progress-fill"></div></div>
       </div>
       <ul id="visitors"></ul>
+
+      <div class="stamps-wrap">
+        <div class="stamps-head">
+          <h3>Garden stamps</h3>
+          <span id="stamps-count" class="stamps-count"></span>
+        </div>
+        <ul id="stamps" class="stamps"></ul>
+      </div>
     </section>
 
     <section id="panel-look" class="sheet-panel" role="tabpanel" aria-labelledby="tab-look" hidden>
@@ -120,6 +127,18 @@
             <span class="look-meta"><strong>Ink</strong><small>Crisp woodblock linework</small></span>
           </label>
         </div>
+      </fieldset>
+
+      <fieldset class="clock-preview">
+        <legend>Light &amp; sky preview</legend>
+        <div class="sky-preview-group" role="group" aria-label="Preview garden time of day">
+          <button type="button" class="sky-btn" data-sky-min="" aria-pressed="true">Live</button>
+          <button type="button" class="sky-btn" data-sky-min="365" aria-pressed="false">Dawn</button>
+          <button type="button" class="sky-btn" data-sky-min="720" aria-pressed="false">Day</button>
+          <button type="button" class="sky-btn" data-sky-min="1095" aria-pressed="false">Dusk</button>
+          <button type="button" class="sky-btn" data-sky-min="1320" aria-pressed="false">Night</button>
+        </div>
+        <p class="clock-hint">Preview any hour — fireflies and the terracotta diya appear after dusk.</p>
       </fieldset>
 
       <div class="keys-box">
@@ -149,6 +168,7 @@
           <p class="copy-row">
             <code>https://scenes.anmshpndy.com/?wallpaper</code>
             <button id="copy-plash" type="button" class="mini-btn">Copy URL</button>
+            <span id="copy-status" class="sr-only" aria-live="polite"></span>
           </p>
         </li>
       </ul>

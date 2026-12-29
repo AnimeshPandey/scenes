@@ -5,15 +5,20 @@
   var root = document.documentElement, box = document.getElementById('garden'), $ = function (id) { return document.getElementById(id); };
   var bk = $('bank'), bx = bk.getContext('2d'), lf = $('life'), lx = lf.getContext('2d'), gw = $('glow'), gx = gw.getContext('2d');
   var q = new URLSearchParams(location.search), wall = q.has('wallpaper') || root.hasAttribute('data-wallpaper');
-  var fixed = /^(\d\d?):(\d\d)$/.exec(q.get('time') || ''), speed = Math.max(1, +q.get('speed') || 1), t0 = Date.now();
+  var fixed = /^(\d\d?):(\d\d)$/.exec(q.get('time') || ''), speed = Math.max(1, +q.get('speed') || 1), t0 = Date.now(), previewMin = null;
   var TAU = Math.PI * 2, PI = Math.PI, W = 0, H = 0, DPR = 1, u = 60, bh = 120, L = {}, birds = [], cat = null, flies = [], S = CL.sky(720), prev = 0, glowOn = false, names = true;
   var br = document.createElement('canvas'), brs = document.createElement('canvas'), sway = 0, seed = 11;
   var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   if (wall) root.classList.add('wall');
+  root.dataset.look = window.SceneArt.style || 'plate';
 
   function css(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? 1 : a) + ')'; }
   function mix(a, b, k) { return [a[0] + (b[0] - a[0]) * k | 0, a[1] + (b[1] - a[1]) * k | 0, a[2] + (b[2] - a[2]) * k | 0]; }
-  function minute() { var e = (Date.now() - t0) / 6e4 * speed; return fixed ? (+fixed[1] * 60 + +fixed[2] + e) % 1440 : CL.minute(new Date(t0 + e * 6e4)); }
+  function minute() {
+    if (previewMin !== null) return previewMin;
+    var e = (Date.now() - t0) / 6e4 * speed;
+    return fixed ? (+fixed[1] * 60 + +fixed[2] + e) % 1440 : CL.minute(new Date(t0 + e * 6e4));
+  }
   function top(x) { return H - bh + bh * (.07 * Math.sin(x / W * 6.3 + 1) + .05 * Math.sin(x / W * 15 + 2) + .025 * Math.sin(x * .031)); }
   function moving() { return pond.playing() && !document.hidden && !pond.hold; }
 
@@ -361,17 +366,21 @@
   }
 
   // ---------- light: clock grade, mist, moon, diya, fireflies ----------
-  function clock() {
-    S = CL.sky(minute());
+  function clock(instant) {
+    var m = minute();
+    S = CL.sky(m);
     var gr = $('grade'), first = !gr.style.backgroundColor;
-    if (first) gr.style.transition = 'none';
+    if (first || instant) gr.style.transition = instant ? 'background-color 600ms ease' : 'none';
+    else gr.style.transition = speed > 1 ? 'background-color 900ms linear' : '';
     gr.style.backgroundColor = 'rgb(' + S.mul + ')';
     if (first) { void gr.offsetWidth; gr.style.transition = ''; }
     $('light').style.background = 'radial-gradient(circle at ' + (S.gx * 100).toFixed(1) + '% ' + (S.gy * 100).toFixed(1) + '%, rgba(' + S.glow + ',' + S.ga.toFixed(3) + '), transparent 62%)';
     root.dataset.sky = S.label.toLowerCase();
     var sl = $('sky-label'), st = $('sky-time');
-    if (sl) sl.textContent = S.label;
-    if (st) st.textContent = hm(new Date().setHours(0, minute(), 0, 0));
+    if (sl) sl.textContent = previewMin !== null ? S.label + ' preview' : S.label;
+    if (st) st.textContent = hm(new Date().setHours(0, m, 0, 0));
+    if (S.label === 'Dawn') earn('monsoon-dawn');
+    if (S.night) earn('diwali-night');
   }
 
   function glow(now) {
@@ -450,12 +459,19 @@
     if (birds.length < 3 && rnd() < CL.activity(m) / 180) arrive(CL.pick(m, rnd), true);
     pond.redraw();
   }, 2e4);
+  setInterval(function () { if (!document.hidden && previewMin === null) clock(); }, speed > 1 ? 1000 : 10000);
 
-  // ---------- the visit log ----------
-  var KEY = 'scenes:pond', log = null, capT = 0, lastCap = 0;
+  // ---------- the visit log & collector stamps ----------
+  var KEY = 'scenes:pond', STAMP_KEY = 'scenes:stamps', log = null, stamps = {}, capT = 0, lastCap = 0, lastPetCap = 0;
   try { log = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  try { stamps = JSON.parse(localStorage.getItem(STAMP_KEY)) || {}; } catch (e) {}
   log = CL.merge(log, [], Date.now());
   function save() { log.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {} }
+  function earn(id) {
+    if (stamps[id]) return;
+    stamps[id] = Date.now();
+    try { localStorage.setItem(STAMP_KEY, JSON.stringify(stamps)); } catch (e) {}
+  }
   function name(id) { return CL.BIRDS.filter(function (b) { return b.id === id; })[0]; }
   function hm(ts) { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
   function count() { var n = $('count'); if (n) n.textContent = log.v.length ? String(log.v.length) : ''; }
@@ -465,24 +481,48 @@
   }
   function record(id) {
     log = CL.merge(log, [[id, Date.now(), 0]], Date.now()); save(); count();
+    earn('first-visitor');
+    if (CL.BIRDS.every(function (b) { return log.seen[b.id]; })) earn('global-birder');
     var b = name(id), now = Date.now();
     if (now - lastCap > 12000) { lastCap = now; caption(b.name + ' · ' + b.hi); }
   }
-  // Optional high-res natural-history field guide portraits (falls back cleanly to BD.portrait on file://)
-  var portraitSheet = { img: null, meta: null };
+
+  var PEAK = {
+    bulbul: 'All day',
+    myna: 'Morning & afternoon',
+    sparrow: 'Morning & afternoon',
+    parakeet: 'Dawn & dusk',
+    robin: 'Dawn & dusk',
+    sunbird: 'Morning & midday'
+  };
+  var STAMPS = [
+    { id: 'first-visitor', title: 'First Visitor', hint: 'Spot a garden bird' },
+    { id: 'koi-keeper', title: 'Koi Keeper', hint: 'Feed the koi' },
+    { id: 'cat-whisperer', title: 'Cat Friend', hint: 'Pet the sleeping cat' },
+    { id: 'monsoon-dawn', title: 'Dawn Chorus', hint: 'Visit at dawn' },
+    { id: 'diwali-night', title: 'Diya Light', hint: 'Visit after dark' },
+    { id: 'global-birder', title: 'Full Flock', hint: 'See all 6 species' }
+  ];
+
+  // Optional high-res natural-history portraits & collector medallions (falls back cleanly on file://)
+  var portraitSheet = { img: null, meta: null }, badgeSheet = { img: null, meta: null };
   if (location.protocol !== 'file:') {
-    Promise.all([
-      fetch('assets/3d/portraits-birds-india-atlas.json').then(function (r) { return r.ok ? r.json() : null; }),
-      new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = 'assets/3d/portraits-birds-india-atlas.webp'; }),
-    ]).then(function (pair) {
+    var loadImg = function (src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); };
+    var loadJson = function (src) { return fetch(src).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+    Promise.all([loadJson('assets/3d/portraits-birds-india-atlas.json'), loadImg('assets/3d/portraits-birds-india-atlas.webp')]).then(function (pair) {
       if (pair[0] && pair[1]) { portraitSheet.meta = pair[0]; portraitSheet.img = pair[1]; if ($('log') && $('log').open) render(); }
-    }).catch(function () {});
+    });
+    Promise.all([loadJson('assets/3d/badges-achievements-atlas.json'), loadImg('assets/3d/badges-achievements-atlas.webp')]).then(function (pair) {
+      if (pair[0] && pair[1]) { badgeSheet.meta = pair[0]; badgeSheet.img = pair[1]; if ($('log') && $('log').open) render(); }
+    });
   }
 
   function render() {
     var ul = $('visitors'), today = {};
     log = CL.merge(log, [], Date.now());
     log.v.forEach(function (e) { (today[e[0]] = today[e[0]] || []).push(e); });
+    if (Object.keys(log.seen).length) earn('first-visitor');
+    if (CL.BIRDS.every(function (b) { return log.seen[b.id]; })) earn('global-birder');
     ul.textContent = '';
     CL.BIRDS.forEach(function (b) {
       var li = document.createElement('li'), cv = document.createElement('canvas'), v = today[b.id] || [], d = document.createElement('div'), away = v.filter(function (e) { return e[2]; }).length;
@@ -496,8 +536,12 @@
       } else {
         BD.portrait(cv, b.id);
       }
-      d.innerHTML = '<strong></strong> <span lang="hi"></span><small></small>';
-      d.children[0].textContent = b.name; d.children[1].textContent = b.hi;
+      d.innerHTML = '<div class="sp-line"><strong></strong><span lang="hi"></span><span class="sp-peak"></span></div><em class="sp-latin"></em><small></small>';
+      var line = d.children[0];
+      line.children[0].textContent = b.name;
+      line.children[1].textContent = b.hi;
+      line.children[2].textContent = PEAK[b.id] || 'Daytime';
+      d.children[1].textContent = b.latin;
       d.children[2].textContent = v.length ? v.length + (v.length > 1 ? ' visits' : ' visit') + ', last at ' + hm(v[v.length - 1][1]) + (away ? ' (' + away + ' while you were away)' : '') : log.seen[b.id] ? 'Not yet today. First seen ' + new Date(log.seen[b.id]).toLocaleDateString([], { day: 'numeric', month: 'short' }) + '.' : 'Not seen yet.';
       if (!v.length) li.className = 'none';
       li.appendChild(cv); li.appendChild(d); ul.appendChild(li);
@@ -506,6 +550,37 @@
     $('seen').textContent = seen + ' of ' + CL.BIRDS.length + ' species seen · ' + S.label + ', ' + hm(new Date().setHours(0, minute(), 0, 0));
     var fill = $('seen-fill');
     if (fill) fill.style.width = Math.round((seen / CL.BIRDS.length) * 100) + '%';
+
+    var sul = $('stamps');
+    if (sul) {
+      sul.textContent = '';
+      var earnedN = 0;
+      STAMPS.forEach(function (st) {
+        var unlocked = !!stamps[st.id];
+        if (unlocked) earnedN++;
+        var li = document.createElement('li');
+        if (!unlocked) li.className = 'locked';
+        var cv = document.createElement('canvas');
+        cv.width = 96; cv.height = 96; cv.setAttribute('aria-hidden', 'true');
+        var bspr = badgeSheet.meta && badgeSheet.meta.sprites && badgeSheet.meta.sprites[st.id];
+        var g = cv.getContext('2d');
+        if (badgeSheet.img && bspr) {
+          var sc = Math.min(90 / bspr.w, 90 / bspr.h);
+          var dw = bspr.w * sc, dh = bspr.h * sc;
+          g.drawImage(badgeSheet.img, bspr.x, bspr.y, bspr.w, bspr.h, (96 - dw) / 2, (96 - dh) / 2, dw, dh);
+        } else {
+          g.strokeStyle = '#6c7c78'; g.lineWidth = 3; g.beginPath(); g.arc(48, 48, 36, 0, TAU); g.stroke();
+          g.fillStyle = '#6c7c78'; g.font = '600 28px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(st.title.charAt(0), 48, 50);
+        }
+        var t = document.createElement('strong'); t.textContent = st.title;
+        var sm = document.createElement('small'); sm.textContent = unlocked ? 'Earned' : st.hint;
+        li.appendChild(cv); li.appendChild(t); li.appendChild(sm);
+        sul.appendChild(li);
+      });
+      var scEl = $('stamps-count');
+      if (scEl) scEl.textContent = earnedN + ' / ' + STAMPS.length;
+    }
   }
 
   function back() {
@@ -525,8 +600,14 @@
   pond.after = frame;
   box.addEventListener('pointerdown', function (e) {
     var r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (pond.water(x, y)) earn('koi-keeper');
     birds.forEach(function (o) { if (o.delay <= 0 && Math.hypot(o.x - x, o.y - o.s * .3 - y) < u * 1.1) leave(o, 1); });
-    if (cat && Math.hypot(x - cat.x, y - (cat.y - cat.s * .35)) < cat.s * .6) { cat.pet = 3; cat.mode = 'awake'; cat.mt = 25; }
+    if (cat && Math.hypot(x - cat.x, y - (cat.y - cat.s * .35)) < cat.s * .6) {
+      cat.pet = 3; cat.mode = 'awake'; cat.mt = 25;
+      earn('cat-whisperer');
+      var now = Date.now();
+      if (now - lastPetCap > 8000) { lastPetCap = now; caption('The cat stretches on its warm stone.', 3600); }
+    }
     if (!moving()) pond.redraw();
   });
   var pb = $('pause');
@@ -535,12 +616,12 @@
   if (pb && !pond.playing()) playing(false);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { playing(!e.matches); });
   var dl = $('log');
-  if ($('feed')) $('feed').addEventListener('click', function () { if (pond.feed) pond.feed(); });
-  if ($('log-open')) $('log-open').addEventListener('click', function () { render(); dl.showModal(); });
+  if ($('feed')) $('feed').addEventListener('click', function () { earn('koi-keeper'); if (pond.feed) pond.feed(); });
+  if ($('log-open')) $('log-open').addEventListener('click', function () { clock(); render(); dl.showModal(); });
   if ($('log-close')) $('log-close').addEventListener('click', function () { dl.close(); });
   if (dl) dl.addEventListener('click', function (e) { if (e.target === dl) dl.close(); });
 
-  // Accessible roving tablist inside Field Guide
+  // Accessible roving tablist inside Field Guide (WAI-ARIA APG: ArrowLeft/Right/Home/End)
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.sheet-tabs [role="tab"]'));
   function selectTab(tab) {
     tabs.forEach(function (t) {
@@ -554,16 +635,18 @@
   tabs.forEach(function (tab, idx) {
     tab.addEventListener('click', function () { selectTab(tab); });
     tab.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        var next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-        selectTab(next); next.focus();
-      }
+      var next = null;
+      if (e.key === 'ArrowRight') next = tabs[(idx + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') next = tabs[(idx + tabs.length - 1) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); selectTab(next); next.focus(); }
     });
   });
 
   function setLook(val) {
     window.SceneArt.style = val;
+    root.dataset.look = val;
     try { localStorage.setItem('scenes:style', val); } catch (e) {}
     document.querySelectorAll('input[name="look"]').forEach(function (r) { r.checked = r.value === val; });
     layout(); render();
@@ -573,14 +656,41 @@
     r.addEventListener('change', function () { setLook(r.value); });
   });
 
+  // Sky / time-of-day live preview buttons
+  var skyBtns = Array.prototype.slice.call(document.querySelectorAll('.sky-btn'));
+  function setSkyPreview(val) {
+    previewMin = val === '' || val == null ? null : +val;
+    skyBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sky-min') === String(val || ''))); });
+    clock(true);
+    if (dl && dl.open) render();
+    if (!moving()) pond.redraw();
+  }
+  skyBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setSkyPreview(b.getAttribute('data-sky-min')); });
+  });
+
   if ($('copy-plash')) $('copy-plash').addEventListener('click', function () {
-    var btn = $('copy-plash');
+    var btn = $('copy-plash'), st = $('copy-status');
     var url = 'https://scenes.anmshpndy.com/?wallpaper';
+    function done() {
+      btn.textContent = 'Copied';
+      if (st) st.textContent = 'Plash wallpaper URL copied to clipboard.';
+      setTimeout(function () { btn.textContent = 'Copy URL'; if (st) st.textContent = ''; }, 2000);
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () {
-        btn.textContent = 'Copied';
-        setTimeout(function () { btn.textContent = 'Copy URL'; }, 1800);
-      }).catch(function () {});
+      navigator.clipboard.writeText(url).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      } catch (e) {}
     }
   });
 
@@ -590,10 +700,10 @@
     var tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.key === 'f' || e.key === 'F') {
-      if (!dl || !dl.open) { e.preventDefault(); if (pond.feed) pond.feed(); }
+      if (!dl || !dl.open) { e.preventDefault(); earn('koi-keeper'); if (pond.feed) pond.feed(); }
     } else if (e.key === 'v' || e.key === 'V') {
       e.preventDefault();
-      if (dl && dl.open) dl.close(); else if (dl) { render(); dl.showModal(); }
+      if (dl && dl.open) dl.close(); else if (dl) { clock(); render(); dl.showModal(); }
     } else if (e.key === 'p' || e.key === 'P') {
       e.preventDefault(); playing(!pond.playing());
     } else if (e.key === '1') { setLook('plate'); }
