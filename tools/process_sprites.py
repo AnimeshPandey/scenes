@@ -4,8 +4,8 @@ from collections import deque
 from pathlib import Path
 from PIL import Image
 
-SRC = Path("/Users/animeshpandey/.grok/agent-host-daemon/projects/Users-animeshpandey-Documents-Codebases/assets")
-OUT = Path("/Users/animeshpandey/casebook-work/assets-wave1/scenes/assets/sprites")
+SRC = Path(__file__).resolve().parent / "raw-sprites"
+OUT = Path(__file__).resolve().parent.parent / "assets" / "sprites"
 OUT.mkdir(parents=True, exist_ok=True)
 
 SPRITES = {
