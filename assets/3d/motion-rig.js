@@ -590,6 +590,128 @@
     return this;
   };
 
+  /**
+   * 7. WEATHER & UNDERWATER BUBBLE PARTICLE SYSTEM
+   * Supports: 'rain' (diagonal streaks + surface impact callback), 'snow' (turbulent drift),
+   * 'petals' (fluttering rotation), 'autumn' (tumbling leaves), 'bubbles' (buoyant rising wobble).
+   */
+  function WeatherParticleSystem(opts) {
+    opts = opts || {};
+    this.mode = 'clear';
+    this.width = opts.width || 1280;
+    this.height = opts.height || 760;
+    this.maxCount = opts.maxCount || opts.count || 42;
+    this.particles = [];
+    this.time = 0;
+    this.impacts = [];
+    this._rnd = opts.rnd || Math.random;
+    if (opts.mode && opts.mode !== 'clear') this.setMode(opts.mode);
+  }
+
+  WeatherParticleSystem.prototype.setMode = function (mode) {
+    if (this.mode === mode) return;
+    this.mode = mode;
+    this.particles = [];
+    if (mode === 'clear') return;
+    var count = mode === 'rain' ? this.maxCount : Math.min(this.maxCount, 28);
+    for (var i = 0; i < count; i++) {
+      this.particles.push(this._spawn(true));
+    }
+  };
+
+  WeatherParticleSystem.prototype._spawn = function (randomY) {
+    var r = this._rnd;
+    var mode = this.mode;
+    var x = r() * this.width;
+    var y = randomY ? r() * this.height : (mode === 'bubbles' ? this.height + 20 : -20);
+    var sz = 0.65 + r() * 0.7;
+    return {
+      x: x,
+      y: y,
+      vx: mode === 'rain' ? -90 : (r() * 2 - 1) * 18,
+      vy: mode === 'rain' ? 420 + r() * 140 : mode === 'bubbles' ? -(26 + r() * 22) : (22 + r() * 28),
+      size: sz,
+      scale: sz,
+      alpha: mode === 'rain' ? 0.68 : 0.76 + r() * 0.22,
+      rot: mode === 'rain' ? 0 : r() * TWO_PI,
+      vrot: (r() * 2 - 1) * (mode === 'rain' ? 0 : 1.6),
+      phase: r() * TWO_PI,
+      life: 0.5 + r() * 0.5,
+      variant: Math.floor(r() * 4),
+    };
+  };
+
+  WeatherParticleSystem.prototype.step = function (dt, windField, reducedMotion) {
+    this.impacts = [];
+    dt = safeDt(dt, reducedMotion);
+    if (dt === 0 || this.mode === 'clear') return this.particles;
+    this.time += dt;
+
+    var mode = this.mode;
+    for (var i = 0; i < this.particles.length; i++) {
+      var p = this.particles[i];
+      var windX = windField ? windField.sampleWind(p.x, p.y).x * 16 : 0;
+      if (mode === 'rain') {
+        p.x += (p.vx + windX * 0.3) * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 1.35;
+        if (p.life <= 0 || p.y > this.height) {
+          this.impacts.push({ x: clamp(p.x, 0, this.width), y: clamp(p.y, 0, this.height) });
+          this.particles[i] = this._spawn(false);
+        }
+      } else if (mode === 'bubbles') {
+        p.x += Math.sin(this.time * 3.1 + p.phase) * 14 * dt;
+        p.y += p.vy * dt;
+        p.size = Math.min(1.4, p.size + dt * 0.04);
+        if (p.y < -24) this.particles[i] = this._spawn(false);
+      } else {
+        // Snow, petals, autumn leaves: sinusoidal lateral turbulence + gentle tumble
+        var sway = Math.sin(this.time * (mode === 'snow' ? 1.4 : 2.1) + p.phase) * (mode === 'snow' ? 18 : 34);
+        p.x += (p.vx + sway + windX) * dt;
+        p.y += p.vy * dt;
+        p.rot = wrapAngle(p.rot + p.vrot * dt);
+        if (p.y > this.height + 28 || p.x < -40 || p.x > this.width + 40) {
+          this.particles[i] = this._spawn(false);
+        }
+      }
+    }
+    return this.particles;
+  };
+
+  /**
+   * 8. ANEMONE / CORAL / SEA-PEN RADIAL PULSE RIG
+   * Organic tidal swell breathing & subtle twist for Tidepool, Coral Reef & Bioluminescent rooms.
+   */
+  function AnemonePulseRig(opts) {
+    opts = opts || {};
+    this.phase = opts.phase || 0;
+    this.freq = opts.freq || 1.35;
+    this.scaleX = 1;
+    this.scaleY = 1;
+    this.twist = 0;
+    this.glow = 0.7;
+  }
+
+  AnemonePulseRig.prototype.step = function (dt, currentStrength, reducedMotion) {
+    if (reducedMotion) {
+      this.scaleX = 1;
+      this.scaleY = 1;
+      this.twist = 0;
+      return this;
+    }
+    dt = safeDt(dt, false);
+    if (dt === 0) return this;
+    var cur = currentStrength !== undefined ? currentStrength : 1.0;
+    this.phase = (this.phase + dt * this.freq) % (TWO_PI * 16);
+    var s = Math.sin(this.phase);
+    var c = Math.cos(this.phase * 0.65);
+    this.scaleX = 1.0 + 0.075 * s * cur;
+    this.scaleY = 1.0 - 0.055 * s * cur;
+    this.twist = 0.11 * c * cur;
+    this.glow = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(this.phase * 0.5));
+    return this;
+  };
+
   return {
     MAX_DT: MAX_DT,
     KoiSpineSolver: KoiSpineSolver,
@@ -598,5 +720,7 @@
     CritterMotionRig: CritterMotionRig,
     BotanicalWindField: BotanicalWindField,
     WaterCausticStepper: WaterCausticStepper,
+    WeatherParticleSystem: WeatherParticleSystem,
+    AnemonePulseRig: AnemonePulseRig,
   };
 });
