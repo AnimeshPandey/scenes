@@ -214,6 +214,9 @@
     cx.scale(face * sx * m.sx, sy * (1 + breath) * m.sy);
     cx.rotate(m.rot);
     var v = idle(b, now, fly), flying = fly > .08;
+    // The art is a standing bird: in the air, tip it level about its middle.
+    var air = Math.min(1, Math.max(0, (fly - .1) / .5));
+    if (air) { cx.translate(0, -h * .5); cx.rotate(air * .4); cx.translate(0, h * .5); }
     rig.draw(cx, img, name, -w * .52, -h * .92, w, h, {
       hold: b.hold || (b.hold = {}), now: now, flip: face < 0, blink: v.blink, flap: flying ? ((p.glide || 0) > .5 ? 1.2 : p.flap || 0) : null,
       pose: { head: [v.head + (p.cock || 0) * .3 - (p.preen || 0) * .35 - (p.sing || 0) * .2, 0, 0], tail: [v.tail - (p.fan || 0) * .2, 0, 0] }
