@@ -184,7 +184,10 @@
     var far = x.createLinearGradient(side < 0 ? 0 : W, 0, side < 0 ? W : 0, H);
     far.addColorStop(0, T[3]); far.addColorStop(.5, T[3]); far.addColorStop(1, T[1]);
     x.fillStyle = far; x.fillRect(0, 0, W, H);
+    // Blended, so dark feathers get no pale sticker edge.
+    x.globalCompositeOperation = 'overlay';
     x.drawImage(strip(img, -side * H * .028, H * .026, T[0], .55), 0, 0, W, H);
+    x.globalCompositeOperation = 'source-atop';
     var gr = x.createLinearGradient(0, H * .66, 0, H);
     gr.addColorStop(0, 'rgba(40,56,44,0)'); gr.addColorStop(1, 'rgba(40,56,44,.14)');
     x.fillStyle = gr; x.fillRect(0, 0, W, H);
