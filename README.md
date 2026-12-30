@@ -39,7 +39,7 @@ Every bird is rendered through an articulated multi-part watercolor engine (`ass
 - **Micro-life**: Swaying dappled overhead canopy sunlight, drifting petals & golden pollen motes, painted butterflies that fly smoothly and perch/fan wings on courtyard flowers, an iridescent teal-sapphire pond damselfly skimming the water, and interactive birdbath ripples on tap.
 
 ### 5. Real-Time Day-to-Night Lighting, Diya & Fireflies
-![Scenes night garden at 22:00 with lit terracotta diya flame, glowing fireflies, silver moonlight ripples, awake cat, and dark translucent dock](docs/screenshots/garden-night.png)
+![Scenes night garden at 22:00 with lit terracotta diya flame, glowing fireflies, silver moonlight ripples, awake cat, and the two-button dock](docs/screenshots/garden-night.png)
 
 - **Continuous solar grading** (`assets/clock.js`): Smoothly shifts ambient color temperature, radial sky glow, and UI surface palette across **Dawn**, **Day**, **Dusk**, and **Night** based on your local clock.
 - **After-dusk magic**: A hand-shaped terracotta **diya** lights automatically with a flickering golden flame and warm ambient pool; drifting **fireflies** pulse over the grass and hibiscus; silver **moonlight ripples** shimmer on the indigo water.
@@ -51,7 +51,7 @@ Every bird is rendered through an articulated multi-part watercolor engine (`ass
 - **6 Garden Stamps**: Earnable milestones — *First Visitor*, *Koi Keeper*, *Cat Friend*, *Dawn Chorus*, *Diya Light*, and *Full Flock* — tracked with a crisp progress bar and gentle non-intrusive toast captions.
 
 ### 7. Three Visual Looks & Interactive Sky Preview
-![Look tab inside the Field Guide showing Natural, Tone, and Ink drawing styles, Live/Dawn/Day/Dusk/Night sky preview controls, and keyboard shortcuts](docs/screenshots/look-and-sky.png)
+![Pond and look tab inside the Field Guide showing the Adjust the pond button, Natural, Tone, and Ink drawing styles, Live/Dawn/Day/Dusk/Night sky preview controls, and keyboard shortcuts](docs/screenshots/look-and-sky.png)
 
 - **Three cohesive looks**: Switch live between **Natural** (warm natural-history gouache), **Tone** (quiet archival sepia wash), and **Ink** (crisp woodblock linework) — saved across sessions and bound to keys `1`, `2`, and `3`. The same looks sit in the top-right chips.
 - **Light & sky preview**: Preview **Live**, **Dawn**, **Day**, **Dusk**, or **Night** instantly from the **Look** tab without leaving your session.
