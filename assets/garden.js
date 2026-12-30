@@ -662,7 +662,7 @@
     if (k === 'bowl') list = L.bowl.perch.map(function (p) { return { k: 'bowl', x: p[0], y: p[1], f: p[2] }; });
     if (k === 'shrub') list = [{ k: 'shrub', x: L.shrubTop[0], y: L.shrubTop[1], f: 1 }];
     if (k === 'rock') list = [
-      { k: 'rock', x: L.cat.x - L.cat.s * .7, y: L.cat.y - L.cat.s * .08, f: 1 },
+      { k: 'rock', x: L.cat.x - L.cat.s * .9, y: L.cat.y - L.cat.s * .08, f: 1 },
       { k: 'rock', x: L.shrub.x + L.shrub.w * .7, y: H - (W < 640 ? 156 : 78), f: -1 }
     ];
     if (k === 'flower') list = L.flowers.map(function (fl, i) { return { k: 'flower', x: fl.tip[0] + u * .38, y: fl.tip[1] + u * .02, f: -1, i: i }; });
