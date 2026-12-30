@@ -803,7 +803,7 @@
       blob(x + r * .55, y + r * .5 * k.e, r * .55, Lt, lit ? .2 : .08);
       g = cx.createLinearGradient(x, y + r * .15, x, y + r);
       g.addColorStop(0, css(Dk, 0)); g.addColorStop(1, css(Dk, lit ? .28 : .4)); cx.fillStyle = g; cx.fill(P);
-      for (i = 0; i < r * 1.2; i++) { var a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r * .9; cx.fillStyle = css(Math.random() < .5 ? dk : hl, .22); cx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * k.e, .8, .8); }
+      for (i = 0; i < r * 4; i++) { var a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r * .9, sz = .7 + Math.random() * Math.random() * 2; cx.fillStyle = css(Math.random() < .6 ? dk : hl, .34); cx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * k.e, sz, sz); }
       if (C.p && r > 14) {
         // Moss as a cushion along the top edge: the stone less a copy of itself shifted down.
         var cap = new Path2D(P); cap.addPath(rockPath(k, x - r * .06, y + r * .4 * k.e));
@@ -818,14 +818,12 @@
       }
       cx.restore();
       cx.save(); cx.clip(P); blob(x - r * .38, y - r * .44 * k.e, r * .22, Lt, lit ? .4 : .16); cx.restore();
-      // The foot of the stone is under water, with a bright line where the surface meets it.
+      // Seen from above, the water rings the stone; the band is widest at the foot.
       if (C.p) {
-        cx.save(); cx.clip(P);
-        var wy = y + r * k.e * .34, wet = new Path2D();
-        wet.moveTo(x - r * 1.3, wy); wet.quadraticCurveTo(x, wy + r * k.e * .24, x + r * 1.3, wy);
-        cx.strokeStyle = css([214, 240, 232], .38); cx.lineWidth = 1.6; cx.stroke(wet);
-        wet.lineTo(x + r * 1.3, y + r * 1.4); wet.lineTo(x - r * 1.3, y + r * 1.4); wet.closePath();
-        cx.fillStyle = css(C.g, .55); cx.fill(wet); cx.restore();
+        var dry = rockPath({ r: r * .86, e: k.e, a: k.a, n: [k.n[2], k.n[0], k.n[1]] }, x - r * .03, y - r * .09 * k.e);
+        var wet = new Path2D(P); wet.addPath(dry);
+        cx.save(); cx.clip(P); cx.fillStyle = css(C.g, .52); cx.fill(wet, 'evenodd');
+        cx.strokeStyle = css([214, 240, 232], .34); cx.lineWidth = 1.4; cx.stroke(dry); cx.restore();
       }
       cx.strokeStyle = css([10, 30, 32], C.p ? .3 : .7); cx.lineWidth = 1; cx.stroke(P);
     });
