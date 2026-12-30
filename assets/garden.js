@@ -21,7 +21,11 @@
     var e = (Date.now() - t0) / 6e4 * speed;
     return fixed ? (+fixed[1] * 60 + +fixed[2] + e) % 1440 : CL.minute(new Date(t0 + e * 6e4));
   }
-  function top(x) { return H - bh + bh * (.08 * Math.sin(x / W * 5.8 + 1.1) + .045 * Math.sin(x / W * 13.5 + 2.2) + .02 * Math.sin(x * .027)); }
+  // Waterline of the two corner banks; below the screen where the pond is open.
+  function shore(x) {
+    var l = L.landL, r = L.landR, h = Math.max(l.h * (1 - ease((x - l.x) / l.run)), r.h * (1 - ease((r.x - x) / r.run)));
+    return H - h + Math.max(0, 40 - h) * 1.2 + Math.min(1, h / 40) * (6 * Math.sin(x * .031) + 3 * Math.sin(x * .093));
+  }
   function moving() { return pond.playing() && !document.hidden && !pond.hold; }
 
   // ---------- layout and the baked bank ----------
@@ -34,16 +38,19 @@
 
     var shrubW = u * (narrow ? 1.1 : 1.62);
     L.shrub = { x: Math.max(narrow ? 28 : 36, shrubW * .62), w: shrubW, h: u * (narrow ? 1.05 : 1.35) };
-    var shore = narrow ? 156 : 86;
+    var lift = narrow ? 156 : 86;
     var diyaX = Math.max(L.shrub.x + L.shrub.w * .78, W * (narrow ? .28 : .18));
-    L.diya = { x: diyaX, y: H - shore + (narrow ? 8 : 4) };
+    L.diya = { x: diyaX, y: H - lift + (narrow ? 8 : 4) };
     var bowlR = u * (narrow ? .42 : .58), bowlX = narrow ? W * .42 : Math.max(W * .28, diyaX + bowlR + u * .45);
     L.bowl = { x: bowlX, r: bowlR };
-    L.bowl.y = H - shore - (narrow ? 6 : 10);
+    L.bowl.y = H - lift - (narrow ? 6 : 10);
     var catX = W - Math.max(u * (narrow ? 1.55 : 2.15), narrow ? 132 : 210);
-    L.cat = { x: catX, y: H - shore - (narrow ? 4 : 8), s: u * (narrow ? .92 : 1.14) };
-    L.urn = W >= 540 ? { x: Math.min(W - u * .42, catX + u * .92), y: top(W - u * .42) + bh * .16, s: u * .3 } : null;
-    L.blooms = []; L.lap = [];
+    L.cat = { x: catX, y: H - lift - (narrow ? 4 : 8), s: u * (narrow ? .92 : 1.14) };
+    L.landL = { x: L.bowl.x + L.bowl.r * .5, h: H - L.bowl.y - L.bowl.r * .15, run: u * 1.9 };
+    L.landR = { x: L.cat.x - L.cat.s * .9, h: H - L.cat.y + L.cat.s * .1, run: u * 1.9 };
+    pond.shore = shore;
+    L.urn = W >= 540 ? { x: Math.min(W - u * .42, catX + u * .92), y: shore(W - u * .42) + bh * .16, s: u * .3 } : null;
+    L.blooms = [];
 
     [bk, lf, gw].forEach(function (c) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
     bake(); branchArt();
@@ -167,7 +174,6 @@
       c.save(); c.translate(x, y - r * e * 1.12); c.scale(1, .45);
       soft(c, 0, 0, r * 1.05, [34, 62, 56], .28);
       c.restore();
-      L.lap.push([x, y, r, r * e]);
     }
 
     // Dual-layer cool ground-hue shadow + tight contact AO crease
@@ -200,8 +206,8 @@
     // Moss lies in one ragged mat over the crown, flecked where the light catches it.
     if (moss) {
       var mat = new Path2D(), lip = [];
-      for (i = 0; i <= 16; i++) { var mu = i / 16 * 2 - 1; lip.push([x + mu * r * .94, y - r * e * (.18 + .3 * mu * mu) - rnd() * r * e * (i % 2 ? .34 : .06)]); }
-      mat.moveTo(x - r, y - r * e * 1.4); lip.forEach(function (q) { mat.lineTo(q[0], q[1]); }); mat.lineTo(x + r, y - r * e * 1.4); mat.closePath();
+      for (i = 0; i <= 16; i++) { var mu = i / 16 * 2 - 1; lip.push([x + mu * r * .94, y - r * e * (.24 + .3 * mu * mu) - rnd() * r * e * .2]); }
+      mat.moveTo(x - r, y - r * e * 1.4); mat.lineTo(lip[0][0], lip[0][1]); lip.forEach(function (q, j) { var n = lip[j + 1] || q; mat.quadraticCurveTo(q[0], q[1], (q[0] + n[0]) / 2, (q[1] + n[1]) / 2); }); mat.lineTo(x + r, y - r * e * 1.4); mat.closePath();
       g = c.createLinearGradient(x, y - r * e, x, y - r * e * .15);
       g.addColorStop(0, 'rgba(138,166,76,.95)'); g.addColorStop(1, 'rgba(72,104,50,.9)');
       c.fillStyle = g; c.fill(mat);
@@ -209,7 +215,7 @@
     }
     soft(c, x - r * .36, y - r * .44 * e, r * .24, [255, 252, 240], .32);
     c.restore();
-    c.strokeStyle = css(mix(st, [10, 22, 18], .72), .8); c.lineWidth = 1.5; c.stroke(P);
+    c.strokeStyle = css(mix(st, [10, 22, 18], .6), .4); c.lineWidth = 1; c.stroke(P);
   }
 
   // Flat weathered courtyard stepping flagstone deeply recessed into the garden soil
@@ -388,6 +394,27 @@
     return [ex, ey];
   }
 
+  function bank(c) {
+    var i, x, y, edge = [];
+    for (x = -8; x <= W + 8; x += 6) edge.push([x, shore(x)]);
+    function line(dy) { var P = new Path2D(); edge.forEach(function (p, j) { P[j ? 'lineTo' : 'moveTo'](p[0], p[1] + dy); }); return P; }
+    function land(dy) { var P = line(dy); P.lineTo(W + 8, H + 60); P.lineTo(-8, H + 60); P.closePath(); return P; }
+    // The shelf seen through the water, darker toward the edge.
+    [[-28, .14], [-16, .2], [-7, .3]].forEach(function (s) { c.fillStyle = 'rgba(32,54,36,' + s[1] + ')'; c.fill(land(s[0])); });
+    var g = c.createLinearGradient(0, H - Math.max(L.landL.h, L.landR.h), 0, H), P = land(0);
+    g.addColorStop(0, 'rgb(112,104,72)'); g.addColorStop(.18, 'rgb(86,110,58)'); g.addColorStop(1, 'rgb(38,66,38)');
+    c.fillStyle = g; c.fill(P);
+    c.save(); c.clip(P);
+    for (i = 0; i < W / 7; i++) { x = rnd() * W; y = shore(x) + rnd() * Math.max(0, H - shore(x)); soft(c, x, y, 8 + rnd() * 20, [[128, 152, 74], [48, 82, 42], [118, 100, 66]][i % 3], .34); }
+    for (i = 0; i < W * 1.4; i++) { x = rnd() * W; y = shore(x) + 3 + rnd() * Math.max(0, H - shore(x)); c.fillStyle = i % 2 ? 'rgba(176,196,104,.5)' : 'rgba(30,48,26,.45)'; c.fillRect(x, y, 1.4, 1.4); }
+    c.restore();
+    c.strokeStyle = 'rgba(30,40,24,.55)'; c.lineWidth = 3; c.stroke(line(1));
+    L.edge = line(-2.5);
+    // Pebbles and blades break up the waterline.
+    for (x = u * .2; x < W; x += u * (.3 + rnd() * .35)) if (shore(x) < H - 8) stone(c, x, shore(x) + 2 + rnd() * 4, u * (.05 + rnd() * .09), .62, rnd() < .35, false);
+    for (x = 0; x < W; x += u * (.4 + rnd() * .4)) if (shore(x) < H - 8) tuckGrass(c, x, shore(x) + 9 + rnd() * 5, u * .4, 6, .9);
+  }
+
   function bake() {
     var c = bx, i, x, y;
     var style = window.SceneArt && window.SceneArt.style || 'plate';
@@ -402,15 +429,12 @@
     g.addColorStop(.7, 'rgba(36, 58, 56, 0.35)');
     g.addColorStop(1, 'rgba(28, 46, 44, 0.55)');
     c.fillStyle = g; c.fillRect(0, H - bh * 1.4, W, bh * 1.4);
-    for (i = 0; i < W / 28; i++) {
-      x = rnd() * W; y = top(x) + rnd() * bh;
-      soft(c, x, y, 10 + rnd() * 18, rnd() < .5 ? [62, 92, 72] : [48, 70, 64], .28);
-    }
+    bank(c);
 
     // Ferns only where a rock hides their roots; on open water they look stuck on.
     var fernSpots = W < 640 ? [.19] : [.17, .93];
     fernSpots.forEach(function (fx0) {
-      var fx = W * fx0, fy = top(fx) + 8;
+      var fx = W * fx0, fy = shore(fx) + 8;
       fern(c, fx, fy, u * (.52 + rnd() * .24), -PI * .78 + rnd() * .3, [58, 108, 46]);
       fern(c, fx + 4, fy + 2, u * (.46 + rnd() * .22), -PI * .28 + rnd() * .3, [76, 128, 54]);
     });
@@ -419,6 +443,7 @@
     var shoreStones = [];
     function cornerRock(cx0, cy0, rr) {
       stone(c, cx0, cy0, rr, .62, true, true);
+      tuckGrass(c, cx0, cy0 + rr * .5, rr * 1.7, 12, .9);
       shoreStones.push([cx0, cy0, rr]);
     }
     var rockY = H - (W < 640 ? 148 : 78);
@@ -646,7 +671,8 @@
   function taken(x, y, r, me) { return birds.some(function (o) { return o !== me && o.st !== 'leave' && o.tx != null && Math.hypot(o.tx - x, o.ty - y) < r; }); }
   function groundSpot() {
     for (var i = 0; i < 30; i++) {
-      var x = L.shrub.x + L.shrub.w * .5 + u * .3 + rnd() * (W - L.shrub.w - u * .6), y = top(x) + bh * (.24 + rnd() * .32);
+      var x = L.shrub.x + L.shrub.w * .5 + u * .3 + rnd() * (W - L.shrub.w - u * .6), y = shore(x) + 18 + rnd() * 24;
+      if (y > H - 14) continue;
       if (Math.hypot((x - L.bowl.x) / (L.bowl.r * 1.35), (y - L.bowl.y) / (L.bowl.r * .85)) < 1) continue;
       if (Math.hypot(x - cat.x, y - cat.y) < cat.s * (cat.mode === 'awake' ? 1.45 : .95)) continue;
       if (x > W - 340 && y > H - 84) continue;
@@ -934,7 +960,7 @@
     if (c.mode === 'awake' && c.pet <= 0 && c.dab <= 0 && (c.dabWait = (c.dabWait || 7) - dt) <= 0) {
       c.dabWait = 9 + rnd() * 8;
       c.dab = 1.6;
-      var wx = c.x + c.f * c.s * .72, wy = Math.min(H - bh + 8, top(c.x) - 6);
+      var wx = c.x + c.f * c.s * .72, wy = Math.min(H - bh + 8, shore(wx) - 6);
       if (pond.ripple) pond.ripple(wx, wy, 36, .85);
       spawnMote(wx, wy - 8, 'note');
     }
@@ -1052,7 +1078,7 @@
       c.globalCompositeOperation = 'lighter';
       for (var d = 0; d < 4; d++) {
         var dx = W * (.16 + d * .23) + Math.sin(t * .38 + d * 1.6) * u * .35;
-        var dy = top(dx) + bh * (.36 + (d % 2) * .22) + Math.cos(t * .31 + d) * 6;
+        var dy = Math.min(H - bh, shore(dx)) + bh * (.36 + (d % 2) * .22) + Math.cos(t * .31 + d) * 6;
         c.save(); c.translate(dx, dy); c.scale(1.6, .52);
         soft(c, 0, 0, u * (.7 + (d % 2) * .25), [255, 244, 194], .075 * sunny);
         c.restore();
@@ -1254,12 +1280,8 @@
     birds.forEach(function (o) { stepBird(o, dt, now); }); birds = birds.filter(function (o) { return !o.gone; });
     if (dt) { stepCat(dt); stepAmbient(dt, t); }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H); c.lineJoin = c.lineCap = 'round';
-    c.lineWidth = 1.3;
-    L.lap.forEach(function (q, n) {
-      var k = (t * .28 + n * .37) % 1;
-      c.strokeStyle = 'rgba(224,246,240,' + (.42 * (1 - k)).toFixed(3) + ')';
-      c.beginPath(); c.ellipse(q[0], q[1], q[2] * (1.04 + .16 * k), q[3] * (1.08 + .4 * k), 0, PI * 1.13, PI * 1.87); c.stroke();
-    });
+    // Water lapping the banks; drawn first so the stones hide it.
+    if (L.edge) { var lap = Math.sin(t * 1.3); c.save(); c.translate(0, lap * 2); c.strokeStyle = 'rgba(224,246,240,' + (.42 - lap * .16).toFixed(3) + ')'; c.lineWidth = 1.6; c.stroke(L.edge); c.restore(); }
     c.drawImage(bk, 0, 0, W, H);
     if (S.mist > 0) for (var i = 0; i < 4; i++) { var mxx = ((t * (6 + i * 3) + i * W * .3) % (W + u * 8)) - u * 4; c.save(); c.translate(mxx, H * (.25 + i * .14)); c.scale(1, .28); soft(c, 0, 0, u * (3 + i), [244, 240, 236], .22 * S.mist); c.restore(); }
     stampBranch(c, brs, u * .55, u * 1.1, .22);
@@ -1456,7 +1478,7 @@
   setInterval(function () { if (!document.hidden) save(); }, 6e4);
 
   // ---------- input and hosts ----------
-  pond.water = function (x, y) { return y < top(x) - 6 && !(x < L.shrub.x + L.shrub.w * .55 && y > H - L.shrub.h); };
+  pond.water = function (x, y) { return y < shore(x) - 6 && !(x < L.shrub.x + L.shrub.w * .55 && y > H - L.shrub.h); };
   pond.after = frame;
   box.addEventListener('pointerdown', function (e) {
     var r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
