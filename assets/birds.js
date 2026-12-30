@@ -163,13 +163,28 @@
   // Every visible pose channel must move the one sprite; offsets are body heights.
   function motion(p) {
     var fly = p.fly || 0, walk = p.walk != null ? Math.sin(p.walk) : 0, flap = fly > .08 ? Math.sin(p.flap || 0) * (1 - (p.glide || 0) * .8) : 0;
-    var squash = (p.crouch || 0) * .14 - (p.open || 0) * .05 + Math.abs(flap) * .09, grow = 1 + (p.fluff || 0) * .08;
+    var squash = (p.crouch || 0) * .14 - (p.open || 0) * .05 + Math.abs(flap) * .04, grow = 1 + (p.fluff || 0) * .08;
     return {
       x: p.hx || 0,
       y: (p.hy || 0) - (p.dip || 0) - Math.abs(walk) * .03 - flap * fly * .05,
       rot: (p.bank || 0) * .35 * fly + (p.peck || 0) * .36 - (p.sing || 0) * .14 - (p.preen || 0) * .3 + (p.ba || 0) * .8 + (p.cock || 0) * .3 + (p.dt || 0) * .5 - (p.fan || 0) * .12 + walk * .07,
       sx: grow * (1 + squash * .55), sy: grow * (1 - squash)
     };
+  }
+
+  // What a perched bird does between moves: snaps its head round, flicks its tail, blinks.
+  function idle(b, now, fly) {
+    var v = b.idle || (b.idle = { at: now, head: 0, to: 0, look: 0, tail: 0, flick: 0, lid: 0, blink: 0 });
+    var dt = (now - v.at) / 1000; v.at = now;
+    // Stills and flight rest in the neutral pose.
+    if (!(dt >= 0 && dt < .2) || fly > .08) { v.head = v.to = v.tail = v.blink = 0; return v; }
+    if ((v.look -= dt) <= 0) { v.look = .5 + Math.random() * 1.8; v.to = Math.random() * .36 - .22; }
+    v.head += (v.to - v.head) * (1 - Math.exp(-20 * dt));
+    if ((v.flick -= dt) <= 0) { v.flick = 1.2 + Math.random() * 4; v.tail = .34; }
+    v.tail *= Math.exp(-7 * dt);
+    if ((v.lid -= dt) <= -.14) v.lid = 2 + Math.random() * 4;
+    v.blink = v.lid < 0 ? Math.sin(Math.min(1, -v.lid / .14) * Math.PI) : 0;
+    return v;
   }
 
   function drawSprite(cx, b, now) {
@@ -185,18 +200,24 @@
     cx.save();
     cx.translate(b.x, b.y);
     cx.filter = 'none';
+    var rig = g.SceneRig, name = 'bird-' + b.sp;
     if (!p.noShadow && fly < .72) {
-      cx.save(); cx.scale(1, .28);
-      var sh = cx.createRadialGradient(face * h * .04, h * .08, 0, face * h * .04, h * .08, h * .42);
-      sh.addColorStop(0, 'rgba(8,22,24,' + (.38 * (1 - fly / .72)).toFixed(3) + ')');
-      sh.addColorStop(1, 'rgba(8,22,24,0)');
-      cx.fillStyle = sh; cx.beginPath(); cx.arc(face * h * .04, h * .1, h * .42, 0, TAU); cx.fill();
+      var up = 1 - fly / .72;
+      rig.cast(cx, img, name, w, h, face < 0, .24 * up);
+      cx.save(); cx.scale(1, .2);
+      var sh = cx.createRadialGradient(0, 0, 0, 0, 0, h * .3);
+      sh.addColorStop(0, 'rgba(8,22,24,' + (.46 * up).toFixed(3) + ')'); sh.addColorStop(1, 'rgba(8,22,24,0)');
+      cx.fillStyle = sh; cx.beginPath(); cx.arc(0, 0, h * .3, 0, TAU); cx.fill();
       cx.restore();
     }
     cx.translate(m.x * h * face, m.y * h);
     cx.scale(face * sx * m.sx, sy * (1 + breath) * m.sy);
     cx.rotate(m.rot);
-    cx.drawImage(img, -w * .52, -h * .92, w, h);
+    var v = idle(b, now, fly), flying = fly > .08;
+    rig.draw(cx, img, name, -w * .52, -h * .92, w, h, {
+      hold: b.hold || (b.hold = {}), now: now, flip: face < 0, blink: v.blink, flap: flying ? ((p.glide || 0) > .5 ? 1.2 : p.flap || 0) : null,
+      pose: { head: [v.head + (p.cock || 0) * .3 - (p.preen || 0) * .35 - (p.sing || 0) * .2, 0, 0], tail: [v.tail - (p.fan || 0) * .2, 0, 0] }
+    });
     cx.restore();
     return true;
   }
