@@ -610,12 +610,12 @@
     // Low enough that a bird on it keeps its head on screen.
     var drop = u * .65, bw = Math.min(W * .55, u * 6.2), bhh = Math.min(H * .45, u * 4.2) + drop, c, i, pts = [];
     var style = window.SceneArt && window.SceneArt.style || 'plate';
-    L.pivot = [-u * .4, -u * .3]; L.bw = bw; L.bhh = bhh;
-    br.width = Math.ceil(bw * DPR); br.height = Math.ceil(bhh * DPR); c = br.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.lineCap = c.lineJoin = 'round';
+    L.pivot = [-u * .4, -u * .3]; L.bw = bw + u * 2; L.bhh = bhh;
+    br.width = Math.ceil(L.bw * DPR); br.height = Math.ceil(bhh * DPR); c = br.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, u * DPR, 0); c.lineCap = c.lineJoin = 'round';
     if (style === 'tone') c.filter = 'sepia(.58) saturate(.74) contrast(.97)';
     else if (style === 'ink') c.filter = 'grayscale(.8) contrast(1.22)';
     else c.filter = 'none';
-    var B = [[-u * .4, u * .3 + drop], [bw * .3, u * .05 + drop], [bw * .55, (bhh - drop) * .45 + drop], [bw * .88, (bhh - drop) * .58 + drop]];
+    var B = [[-u, u * .26 + drop], [bw * .3, u * .05 + drop], [bw * .55, (bhh - drop) * .45 + drop], [bw * .88, (bhh - drop) * .58 + drop]];
     var at = function (t) { var m = 1 - t; return [m * m * m * B[0][0] + 3 * m * m * t * B[1][0] + 3 * m * t * t * B[2][0] + t * t * t * B[3][0], m * m * m * B[0][1] + 3 * m * m * t * B[1][1] + 3 * m * t * t * B[2][1] + t * t * t * B[3][1]]; };
     for (i = 0; i <= 40; i++) pts.push(at(i / 40));
     var twigs = [[.36, u * .3, u * 1.05], [.58, u * .85, -u * .35], [.8, u * .25, u * .85], [.97, u * .55, u * .3]], leaves = [];
@@ -660,7 +660,7 @@
 
   function rot(x, y) { var c = Math.cos(sway), s = Math.sin(sway), dx = x - L.pivot[0], dy = y - L.pivot[1]; return [L.pivot[0] + dx * c - dy * s, L.pivot[1] + dx * s + dy * c]; }
   function stampBranch(c, img, ox, oy, a) {
-    c.save(); c.translate(L.pivot[0] + ox, L.pivot[1] + oy); c.rotate(sway); c.translate(-L.pivot[0], -L.pivot[1]); c.globalAlpha = a; c.drawImage(img, 0, 0, L.bw, L.bhh); c.restore();
+    c.save(); c.translate(L.pivot[0] + ox, L.pivot[1] + oy); c.rotate(sway); c.translate(-L.pivot[0], -L.pivot[1]); c.globalAlpha = a; c.drawImage(img, -u, 0, L.bw, L.bhh); c.restore();
   }
 
   // ---------- visitors ----------
@@ -1219,17 +1219,22 @@
     if (S.night) earn('diwali-night');
   }
 
+  // Tints the top layer toward the hour. Multiply turns soft edges the tint's colour, which
+  // reads as haze under a light tint and as depth under a dark one.
   function gradeLife() {
-    if (S.mul[0] > 253 && S.mul[1] > 253 && S.mul[2] > 253) return;
+    var lo = Math.min(S.mul[0], S.mul[1], S.mul[2]), k = 1 - lo / 255;
+    if (lo > 253) return;
+    if (lo > 125) {
+      var tint = S.mul.map(function (m) { return Math.round(170 * (m - lo) / 255 / k); });
+      lx.globalCompositeOperation = 'source-atop'; lx.fillStyle = css(tint, k); lx.fillRect(0, 0, W, H); lx.globalCompositeOperation = 'source-over';
+      return;
+    }
     if (shadeCv.width !== lf.width || shadeCv.height !== lf.height) { shadeCv.width = lf.width; shadeCv.height = lf.height; }
     var g = shadeCv.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, shadeCv.width, shadeCv.height);
     g.drawImage(lf, 0, 0);
-    g.globalCompositeOperation = 'multiply';
-    g.fillStyle = 'rgb(' + S.mul[0] + ',' + S.mul[1] + ',' + S.mul[2] + ')';
-    g.fillRect(0, 0, shadeCv.width, shadeCv.height);
-    g.globalCompositeOperation = 'destination-in';
-    g.drawImage(lf, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = css(S.mul); g.fillRect(0, 0, shadeCv.width, shadeCv.height);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(lf, 0, 0);
     lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, lf.width, lf.height); lx.drawImage(shadeCv, 0, 0);
     lx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
