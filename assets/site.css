@@ -68,7 +68,7 @@ html, body {
   background: radial-gradient(ellipse 80% 70% at 50% 42%, #3d6d69, #4c8379 70%, #568d7f);
   touch-action: manipulation;
 }
-#garden canvas, #garden div { position: absolute; inset: 0; width: 100%; height: 100%; }
+#garden canvas, #grade, #light { position: absolute; inset: 0; width: 100%; height: 100%; }
 #bank, #life, #glow, #grade, #light { pointer-events: none; }
 #koi:focus-visible { outline: 3px solid #f6f1e7; outline-offset: -6px; }
 #grade { mix-blend-mode: multiply; background: #fff; transition: background-color 15s linear; }

@@ -346,3 +346,7 @@ anem.step(1 / 60, 1.0, true);
 assert.strictEqual(anem.scaleX, 1, 'anemone reducedMotion must rest at 1');
 
 console.log('motion-rig biological kinematics checks pass (all 8 solvers OK)');
+
+const css = fs.readFileSync(__dirname + '/../assets/site.css', 'utf8');
+assert.ok(!/#garden\s+div\s*[,{]/.test(css), 'a blanket #garden div rule stretches the HUD over the scene');
+console.log('layout guard passes');
