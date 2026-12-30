@@ -1436,6 +1436,15 @@
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { playing(!e.matches); });
   var dl = $('log');
   if ($('feed')) $('feed').addEventListener('click', function () { earn('koi-keeper'); if (pond.feed) pond.feed(); });
+
+  var quiet = 0;
+  function wake() {
+    root.classList.remove('idle');
+    clearTimeout(quiet);
+    quiet = setTimeout(function () { root.classList.add('idle'); }, 4000);
+  }
+  ['pointermove', 'pointerdown', 'keydown', 'focusin'].forEach(function (n) { document.addEventListener(n, wake, { passive: true }); });
+  wake();
   if ($('log-open')) $('log-open').addEventListener('click', function () { clock(); render(); dl.showModal(); });
   if ($('log-close')) $('log-close').addEventListener('click', function () { dl.close(); });
   if (dl) dl.addEventListener('click', function (e) { if (e.target === dl) dl.close(); });
@@ -1582,37 +1591,27 @@
     });
     if ($('set-reset')) $('set-reset').addEventListener('click', function () { apply(Object.assign({}, defaults)); });
     function setSettings(open) {
-      var panel = $('settings-panel'), btn = $('settings-open');
-      if (panel) panel.hidden = !open;
-      if (btn) btn.setAttribute('aria-expanded', String(!!open));
+      var panel = $('settings-panel');
+      if (!panel) return;
+      if (open && dl && dl.open) dl.close();
+      panel.hidden = !open;
+      if (open) panel.focus(); else if ($('log-open')) $('log-open').focus({ preventScroll: true });
     }
-    if ($('settings-open')) $('settings-open').addEventListener('click', function () {
-      setSettings(this.getAttribute('aria-expanded') !== 'true');
-    });
+    if ($('settings-open')) $('settings-open').addEventListener('click', function () { setSettings(true); });
+    if ($('settings-close')) $('settings-close').addEventListener('click', function () { setSettings(false); });
+    if ($('timer-chip')) $('timer-chip').addEventListener('click', function () { setSettings(true); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && $('settings-panel') && !$('settings-panel').hidden) { setSettings(false); $('settings-open').focus(); }
+      var panel = $('settings-panel');
+      if (!panel || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 's' || e.key === 'S') { e.preventDefault(); setSettings(panel.hidden); }
+      else if (e.key === 'Escape' && !panel.hidden) setSettings(false);
     });
     document.addEventListener('pointerdown', function (e) {
       var panel = $('settings-panel');
-      if (!panel || panel.hidden) return;
-      if (e.target.closest && (e.target.closest('.settings'))) return;
-      setSettings(false);
+      if (!panel || panel.hidden || (e.target.closest && e.target.closest('.settings, .bar'))) return;
+      panel.hidden = true;
     });
     apply(saved, false);
-
-    document.querySelectorAll('.look-chip').forEach(function (b) {
-      b.addEventListener('click', function () { setLook(b.getAttribute('data-look')); });
-    });
-    var lookNow = window.SceneArt.style || 'plate';
-    document.querySelectorAll('.look-chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-look') === lookNow)); });
-    var prevSetLook = setLook;
-    setLook = function (val) {
-      prevSetLook(val);
-      document.querySelectorAll('.look-chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-look') === val)); });
-    };
-
-    var hint = $('hint');
-    if (hint) setTimeout(function () { hint.classList.add('gone'); }, 7000);
 
     if ($('full')) $('full').addEventListener('click', function () {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -1620,7 +1619,7 @@
     });
     document.addEventListener('fullscreenchange', function () {
       root.classList.toggle('bare', !!document.fullscreenElement);
-      if ($('full')) $('full').textContent = document.fullscreenElement ? 'Exit' : 'Full';
+      if ($('full')) $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
     });
 
     var soundBtn = $('sound'), audio = null, soundOn = false;
@@ -1649,6 +1648,8 @@
       if ($('timer-time')) $('timer-time').textContent = mm + ':' + ss;
       if ($('timer-mode')) $('timer-mode').textContent = timer.mode;
       if ($('timer')) $('timer').classList.toggle('on', timer.running);
+      var chip = $('timer-chip');
+      if (chip) { chip.hidden = !timer.running; chip.textContent = mm + ':' + ss; chip.setAttribute('aria-label', mm + ':' + ss + ' ' + timer.mode + ', open pond controls'); }
       if ($('timer-toggle')) $('timer-toggle').setAttribute('aria-label', mm + ':' + ss + ' ' + timer.mode + ', ' + (timer.running ? 'pause focus timer' : 'start focus timer'));
     }
     function tickTimer() {

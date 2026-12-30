@@ -12,7 +12,7 @@ Live at **[scenes.anmshpndy.com](https://scenes.anmshpndy.com/)** — zero build
 
 ### 1. Living Koi Pond & Real-Time Water Surface
 - **Articulated koi school** (`assets/pond.js`): Spine-animated koi swim continuously with smooth turning curves, pectoral fin feathering, depth-layered cast shadows, and subtle caustic shimmer across the pond floor.
-- **Interactive feeding**: Tap or click anywhere on the water — or press `F`, `Enter`, or the **Feed** button — to drop food pellets that send expanding ripples across the surface and draw nearby koi upward.
+- **Interactive feeding**: Tap or click anywhere on the water — or press `F`, `Enter`, or **Feed** in the pond controls — to drop food pellets that send expanding ripples across the surface and draw nearby koi upward.
 - **WebGL2 water refraction** (`assets/water.js`): Real-time 2D shallow-water heightfield simulation in raw WebGL2 bends the koi and stones beneath expanding ripples, with an automatic Canvas 2D ring fallback when WebGL2 is unavailable.
 - **Swaying overhead guava branch**: Soft wind sway moves the overhanging branch, leaves, blossoms, green guavas, and its water-projected shadow together, creating live dynamic perches for visiting birds.
 
@@ -61,8 +61,8 @@ Every bird is rendered through an articulated multi-part watercolor engine (`ass
   <img src="docs/screenshots/mobile-portrait.png" alt="Scenes responsive mobile portrait layout at 375x812 with rose-ringed parakeet, red-vented bulbul, common myna, koi, damselfly, butterflies, and sleeping cat clear of the bottom dock" width="320">
 </p>
 
-- **Pond controls**: Settings opens sliders for koi count (default 12), size, light, waves, and rain, plus Lilies and Petals toggles and Reset pond. A 25/5 focus timer, pond sound, and full screen sit with the look chips. Glide the pointer for rings, tap or double-tap to feed, and scroll to stir.
-- **Zero-overlap adaptive layout**: Checked at `390×844` and a wide desktop. On a phone the timer moves under the look chips, the cat and corner rocks sit above the dock, and Settings, Feed, Visitors, and Pause stay clear of each other.
+- **Pond controls**: press `S`, or open Visitors, then Pond & look, then **Adjust the pond**. Sliders for koi count (default 12), size, light, waves and rain, Lilies and Petals toggles, pond sound, full screen, a 25/5 focus timer and Reset pond.
+- **Two buttons on screen**: Visitors and Pause. They and the clock fade after four seconds and come back on any movement, tap or key.
 - **WCAG 2.2 AA accessible**: Verified with zero violations; features WAI-ARIA roving-tabindex tablist navigation (`ArrowLeft`/`ArrowRight`/`Home`/`End`), semantic `<dialog>` modal with `Escape` and backdrop dismiss, polite live-region announcements, high-contrast surfaces in both day and night palettes, and automatic `prefers-reduced-motion` support.
 
 ### 9. 10-Room 3D Biological Motion & Weather Studio (`tools/motion-preview.html`)
@@ -84,12 +84,13 @@ An interactive studio sandbox showcasing the upcoming 10-room 3D WebP atlas coll
 | Tap / click birdbath | Create gentle water ripples & droplets |
 | `F` or `Enter` | Feed the koi |
 | `V` | Open or close the **Garden Field Guide** |
+| `S` | Open or close the pond controls |
 | `P` | Pause or resume animation |
 | `1` / `2` / `3` | Switch look between **Natural**, **Tone**, and **Ink** |
 | Double-tap water | Feed the koi again |
 | Scroll | Stir the pond |
 | `ArrowLeft` / `ArrowRight` / `Home` / `End` | Navigate Field Guide tabs |
-| `Escape` | Close Field Guide or Settings |
+| `Escape` | Close the Field Guide or the pond controls |
 
 ---
 

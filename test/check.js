@@ -363,3 +363,9 @@ console.log('motion-rig biological kinematics checks pass (all 8 solvers OK)');
 const css = fs.readFileSync(__dirname + '/../assets/site.css', 'utf8');
 assert.ok(!/#garden\s+div\s*[,{]/.test(css), 'a blanket #garden div rule stretches the HUD over the scene');
 console.log('layout guard passes');
+
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const dock = html.slice(html.indexOf('<nav class="bar"'), html.indexOf('</nav>'));
+assert.deepStrictEqual(dock.match(/<button id="[a-z-]+"/g).map(b => b.split('"')[1]), ['timer-chip', 'log-open', 'pause']);
+assert.ok(/id="settings-panel"[^>]*hidden/.test(html), 'pond controls stay hidden until asked for');
+console.log('quiet controls checks pass');
