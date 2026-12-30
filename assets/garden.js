@@ -1249,8 +1249,14 @@
     if (night > .25) {
       var mx = W * .78, my = H * .2, k = (night - .25) / .75;
       soft(gx, mx, my, u * 1.1, [200, 214, 255], .18 * k);
-      gx.lineCap = 'round';
-      for (i = 0; i < 12; i++) { var hw = (u * .12 + i * u * .02) * (.55 + .45 * Math.sin(t * 1.3 + i * 1.7)); gx.strokeStyle = 'rgba(230,236,255,' + (.5 * k * (1 - i / 13)).toFixed(3) + ')'; gx.lineWidth = 1.6; gx.beginPath(); gx.moveTo(mx - hw + Math.sin(t + i) * 3, my + i * u * .07); gx.lineTo(mx + hw + Math.sin(t + i) * 3, my + i * u * .07); gx.stroke(); }
+      soft(gx, mx, my, u * .3, [236, 240, 255], .42 * k);
+      // A broken glimmer: short bowed strokes that drift and blink, not a ruled stack.
+      gx.lineCap = 'round'; gx.lineWidth = 1.5;
+      for (i = 0; i < 16; i++) {
+        var tw = .6 + .4 * Math.sin(t * 1.1 + i * 2.3), lx0 = mx + Math.sin(i * 7.1 + t * .5) * u * (.08 + i * .02), ly0 = my + u * .12 + i * u * .06 + Math.sin(i * 3.7) * 3, hw = u * (.03 + .09 * Math.abs(Math.sin(i * 5.3))) * tw;
+        gx.strokeStyle = 'rgba(230,236,255,' + (.5 * k * tw * (1 - i / 17)).toFixed(3) + ')';
+        gx.beginPath(); gx.moveTo(lx0 - hw, ly0); gx.quadraticCurveTo(lx0, ly0 + 2.5, lx0 + hw, ly0); gx.stroke();
+      }
     }
     if (S.diya > 0 && L.diya.wick) {
       var w = L.diya.wick, fl = 1 + .08 * Math.sin(t * 13) + .05 * Math.sin(t * 31 + 1), fh = u * .17 * fl;
