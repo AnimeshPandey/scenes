@@ -22,6 +22,12 @@
   // c: x, y (where the loaf meets the stone), s (loaf length), f (facing), and the eased pose.
   function drawSprite(cx, c, now, night, diyaGlow) {
     var pose = c.pet > .35 ? 'happy' : c.dab > .15 ? 'dab' : (c.mode === 'awake' || c.eyes > .55) ? 'curious' : 'sleep';
+    // A pose change squashes through the swap; stills swap at once.
+    var live = (now || 0) - (c.drawn || 0) < 100;
+    c.drawn = now || 0;
+    if (c.shown !== pose) { c.was = live ? c.shown : null; c.shown = pose; c.since = now || 0; }
+    var turn = c.was ? Math.min(1, ((now || 0) - c.since) / 220) : 1, squash = turn < 1 ? Math.sin(turn * Math.PI) * .1 : 0;
+    if (turn < .5) pose = c.was;
     var img = g.SceneSprites && g.SceneSprites.cat(pose);
     if (!img) return null;
     var s = c.s, f = c.f || -1, pet = Math.max(0, c.pet || 0);
@@ -38,8 +44,9 @@
     sh.addColorStop(0, 'rgba(6,18,20,.46)'); sh.addColorStop(1, 'rgba(6,18,20,0)');
     cx.fillStyle = sh; cx.beginPath(); cx.arc(0, s * .06, s * .62, 0, TAU); cx.fill();
     cx.restore();
-    cx.scale(f * (1 / Math.sqrt(br)), br);
-    cx.rotate((c.yaw || 0) * .04);
+    var lean = pose === 'dab' ? Math.sin(Math.max(0, Math.min(1, (1.6 - (c.dab || 0)) / 1.6)) * Math.PI) * .09 : 0;
+    cx.scale(f * (1 / Math.sqrt(br)) * (1 + squash * .6), br * (1 - squash));
+    cx.rotate((c.yaw || 0) * .04 + (c.flick || 0) * .05 + lean);
     if (night > .45 && diyaGlow > 0) {
       cx.save(); cx.globalCompositeOperation = 'lighter';
       var rim = cx.createRadialGradient(-f * s * .2, -s * .35, s * .1, 0, -s * .2, s * .9);
