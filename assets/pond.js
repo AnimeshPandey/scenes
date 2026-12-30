@@ -676,7 +676,11 @@
       for (k = 0; k <= 40; k++) { var q = a + k * TAU / 40, rr = r * (1 + .035 * Math.sin((q - a) * 7 + p.ph0)); P[k ? 'lineTo' : 'moveTo'](x + Math.cos(q) * rr, y + Math.sin(q) * rr); }
       P.closePath(); return P;
     }
-    P.moveTo(x, y); P.arc(x, y, r, a + .13, a + TAU - .13); P.closePath();
+    // No two leaves alike: a wandering rim and a notch of its own width.
+    var ph = p.ph0 || 0, gap = .06 + .1 * (.5 + .5 * Math.sin(ph * 3));
+    P.moveTo(x, y);
+    for (k = 0; k <= 44; k++) { var t = gap + k * (TAU - 2 * gap) / 44, tr = r * (1 + .032 * Math.sin(3 * t + ph) + .018 * Math.sin(7 * t + ph * 2)); P.lineTo(x + Math.cos(a + t) * tr, y + Math.sin(a + t) * tr); }
+    P.closePath();
     return P;
   }
 
@@ -685,6 +689,8 @@
   function pad(p) {
     var R = p.r * 1.1 + 4, r = p.r, lit = lum(C.g) >= lum(C.i), Lt = lit ? C.g : C.i, Dk = lit ? C.i : C.g, g;
     if (C.p) {
+      // The leaf's shadow falls well below it, so it rides on water and not on the picture.
+      cx.save(); cx.translate(r * .13, r * .22); cx.fillStyle = css([4, 28, 32], .22); cx.fill(p.P); cx.restore();
       cx.strokeStyle = css(RC.H, .16); cx.lineWidth = 6; cx.stroke(p.P);
       cx.save(); cx.translate(1.6, 2.4); cx.fillStyle = css(mix(C.p, Dk, .62), .7); cx.fill(p.P); cx.restore();
     }
@@ -701,7 +707,7 @@
 
   function padArt(p0) {
     var p = { x: 0, y: 0, r: p0.r, lotus: p0.lotus, bloom: p0.bloom, ph0: p0.ph0, dew: p0.dew }, P = shape(p, 0, 0, p.r, 0), r = p.r, k, v;
-    var fill = C.p ? mix(C.p, [72, 118, 52], .42) : C.g, ink = css(mix(fill, [6, 22, 14], .74));
+    var age = Math.sin(p0.ph0 * 5), fill = C.p ? mix(mix(C.p, [72, 118, 52], .42), age > 0 ? [146, 136, 54] : [30, 90, 72], Math.abs(age) * .34) : C.g, ink = css(mix(fill, [6, 22, 14], .74));
     var gr = cx.createRadialGradient(-r * .1, -r * .14, r * .06, 0, 0, r);
     gr.addColorStop(0, css(mix(fill, [186, 190, 92], .5))); gr.addColorStop(.45, css(mix(fill, [152, 172, 74], .2)));
     gr.addColorStop(.8, css(mix(fill, [18, 46, 32], .34))); gr.addColorStop(.91, css(mix(fill, [166, 188, 96], .34))); gr.addColorStop(1, css(mix(fill, [22, 52, 34], .3)));
@@ -723,6 +729,13 @@
     cx.globalAlpha = 1;
     if (C.p) [[-.42, .34, .07], [.5, .2, .05], [.1, .62, .04]].forEach(function (q) { blob(q[0] * r, q[1] * r, q[2] * r * 1.7, [168, 132, 58], .55); });
     cx.strokeStyle = ink; cx.lineWidth = 1.8; cx.stroke(P);
+    // Older leaves brown at one edge and have been nibbled.
+    if (C.p && age > .1) {
+      var na = 1 + p0.ph0 * .6, nx = Math.cos(na) * r * .68, ny = Math.sin(na) * r * .68;
+      cx.save(); cx.clip(P); blob(Math.cos(na + 1.9) * r * .92, Math.sin(na + 1.9) * r * .92, r * .46, [150, 112, 46], .8); cx.restore();
+      cx.beginPath(); cx.ellipse(nx, ny, r * .085, r * .055, na, 0, TAU); cx.globalCompositeOperation = 'destination-out'; cx.fill(); cx.globalCompositeOperation = 'source-over';
+      cx.strokeStyle = css([120, 96, 44], .9); cx.lineWidth = 1.4; cx.stroke();
+    }
     if (p.dew) [[.38, -.3, .1], [.22, -.18, .045]].forEach(function (q) {
       var x = q[0] * r, y = q[1] * r, d = q[2] * r;
       cx.fillStyle = css([6, 22, 14], .35); cx.beginPath(); cx.arc(x + d * .3, y + d * .45, d, 0, TAU); cx.fill();
