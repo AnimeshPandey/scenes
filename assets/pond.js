@@ -257,6 +257,7 @@
       if (f.Lr) { f.L += (f.Lr - f.L) * Math.min(1, dt * 2); if (Math.abs(f.L - f.Lr) < .3) { f.L = f.Lr; f.Lr = 0; } }
       if (h[0] < mx) dx += (mx - h[0]) / mx * 2; else if (h[0] > W - mx) dx -= (h[0] - W + mx) / mx * 2;
       if (h[1] < my) dy += (my - h[1]) / my * 2; else if (h[1] > H - mb) dy -= (h[1] - H + mb) / mb * 2;
+      if (api.shore) { var up = h[1] + f.L * .35 - api.shore(h[0]); if (up > 0) dy -= Math.min(3, up / (f.L * .2)); }
       rocks.forEach(function (o) { var ex = h[0] - o.x, ey = h[1] - o.y, d = Math.hypot(ex, ey) || 1, R = (o.r + f.L * .45) * 1.5; if (d < R) { dx += ex / d * (R - d) / R * 3; dy += ey / d * (R - d) / R * 3; } });
       f.full -= dt; f.joy -= dt; f.look -= dt; f.flee -= dt;
       f.gape -= dt;
@@ -628,17 +629,17 @@
     cx.globalAlpha = .22; cx.strokeStyle = f.ce; cx.lineWidth = Math.max(1, L * .018); cx.beginPath();
     for (k = 0; k <= 5; k++) { var dd = at(Q, L, .3 + k * .065, 0); if (k) cx.lineTo(dd[0], dd[1]); else cx.moveTo(dd[0], dd[1]); }
     cx.stroke(); cx.globalAlpha = 1;
-    var h = Q[0], ca = Math.cos(h[2]), sa = Math.sin(h[2]), hw = PF[0] * L, nl = hw * .95, er = Math.max(1.6, L * .027) * (f.gf ? 1.3 : 1);
+    var h = Q[0], ca = Math.cos(h[2]), sa = Math.sin(h[2]), hw = PF[0] * L, nl = hw * .95, er = f.gf ? Math.max(2.1, L * .035) : Math.max(1.1, L * .018);
     if (C.f !== C.b) {
       cx.fillStyle = css(C.f, .32);
       [1, -1].forEach(function (sg) { var bp = at(Q, L, .1, .6 * sg); cx.beginPath(); cx.ellipse(bp[0], bp[1], L * .032, L * .02, bp[2], 0, TAU); cx.fill(); });
     }
     [1, -1].forEach(function (sg) {
-      // Eyes sit proud of the head: a pale rim, a dark pupil, a glint.
+      // A koi's eye is a small dark bead; only the goldfish has a proud pale rim.
       var ex = h[0] + ca * nl * .12 - sa * hw * .8 * sg, ey = h[1] + sa * nl * .12 + ca * hw * .8 * sg;
-      cx.fillStyle = css(mix(f.gf ? C.a : C.b, C.e, .3)); cx.beginPath(); cx.arc(ex, ey, er * 1.4, 0, TAU); cx.fill();
+      if (f.gf) { cx.fillStyle = css(mix(C.a, C.e, .3)); cx.beginPath(); cx.arc(ex, ey, er * 1.4, 0, TAU); cx.fill(); }
       cx.fillStyle = f.ce; cx.beginPath(); cx.arc(ex, ey, er, 0, TAU); cx.fill();
-      cx.fillStyle = css(C.b, .9); cx.beginPath(); cx.arc(ex + ca * er * .32 - sa * er * .28 * sg, ey + sa * er * .32 + ca * er * .28 * sg, er * .44, 0, TAU); cx.fill();
+      cx.fillStyle = css(C.b, .9); cx.beginPath(); cx.arc(ex + ca * er * .32 - sa * er * .28 * sg, ey + sa * er * .32 + ca * er * .28 * sg, er * (f.gf ? .44 : .26), 0, TAU); cx.fill();
       if (f.gf) return;
       var mx = h[0] + ca * nl * .85 - sa * hw * .3 * sg, my = h[1] + sa * nl * .85 + ca * hw * .3 * sg, reach = L * .06 + Math.sin(f.tp * .7 + sg) * L * .01;
       cx.globalAlpha = .45; cx.strokeStyle = f.ce; cx.lineWidth = .7; cx.beginPath(); cx.moveTo(mx, my);
@@ -804,9 +805,10 @@
       // A cel-shaded underside, moss along the crown.
       var cut = new Path2D(); cut.rect(x - k.r * 3, y - k.r * 3, k.r * 6, k.r * 6); cut.addPath(rockPath(k, x - k.r * .16, y - k.r * .2));
       cx.fillStyle = css([8, 26, 34], .3); cx.fill(cut, 'evenodd');
-      for (var m = 0; m < 7; m++) blob(x - k.r * .6 + m * k.r * .2, y - k.r * k.e * (.62 + .2 * Math.sin(m * 2.3 + k.n[0])), k.r * (.2 + .08 * Math.sin(m + k.n[1])), mo, .8);
+      for (var m = 0; m < 7; m++) blob(x - k.r * .6 + m * k.r * .2, y - k.r * k.e * (.62 + .2 * Math.sin(m * 2.3 + k.n[0])), k.r * (.34 + .1 * Math.sin(m + k.n[1])), mo, .45);
+      if (C.p) { g = cx.createLinearGradient(x, y - k.r * k.e * .1, x, y + k.r * k.e); g.addColorStop(0, css(C.g, 0)); g.addColorStop(1, css(C.g, .72)); cx.fillStyle = g; cx.fillRect(x - k.r * 1.4, y - k.r * 1.4, k.r * 2.8, k.r * 2.8); }
       cx.restore();
-      cx.strokeStyle = css([10, 30, 32], .7); cx.lineWidth = 1.6; cx.stroke(P);
+      cx.strokeStyle = css([10, 30, 32], C.p ? .3 : .7); cx.lineWidth = 1; cx.stroke(P);
     });
   }
   function drawRocks() { if (rocks.length) stamp(sprite(rk, rk.R, rocksArt), rk.R, rk.x, rk.y, 0, 1); }
