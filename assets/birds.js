@@ -187,6 +187,16 @@
     return v;
   }
 
+  // Each sprite's feet and legs, as fractions of the art, below the belly line.
+  var LEGS = {
+    bulbul: [.47, .835, .55, .835, .65, .82, .75, .795, .8, .81, .8, .95, .47, .95],
+    myna: [.4, .815, .5, .812, .62, .8, .72, .78, .8, .8, .8, 1, .4, 1],
+    sparrow: [.45, .885, .55, .9, .65, .905, .72, .895, .78, .865, .9, .84, .9, 1, .45, 1],
+    parakeet: [.52, .8, .62, .795, .7, .78, .8, .755, .86, .77, .86, .92, .52, .92],
+    robin: [.52, .875, .6, .87, .7, .855, .8, .83, .84, .85, .84, 1, .52, 1],
+    sunbird: [.45, .825, .55, .825, .65, .81, .73, .78, .8, .8, .8, 1, .45, 1]
+  };
+
   function drawSprite(cx, b, now) {
     var img = g.SceneSprites && g.SceneSprites.bird(b.sp);
     if (!img) return false;
@@ -217,6 +227,12 @@
     // The art is a standing bird: in the air, tip it level about its middle.
     var air = Math.min(1, Math.max(0, (fly - .1) / .5));
     if (air) { cx.translate(0, -h * .5); cx.rotate(air * .4); cx.translate(0, h * .5); }
+    var legs = fly > .55 && LEGS[b.sp];
+    if (legs) {
+      cx.beginPath(); cx.rect(-w * 2, -h * 3, w * 4, h * 5);
+      for (var i = 0; i < legs.length; i += 2) cx[i ? 'lineTo' : 'moveTo']((legs[i] - .52) * w, (legs[i + 1] - .92) * h);
+      cx.closePath(); cx.clip('evenodd');
+    }
     rig.draw(cx, img, name, -w * .52, -h * .92, w, h, {
       hold: b.hold || (b.hold = {}), now: now, flip: face < 0, blink: v.blink, flap: flying ? ((p.glide || 0) > .5 ? 1.2 : p.flap || 0) : null,
       pose: { head: [v.head + (p.cock || 0) * .3 - (p.preen || 0) * .35 - (p.sing || 0) * .2, 0, 0], tail: [v.tail - (p.fan || 0) * .2, 0, 0] }
