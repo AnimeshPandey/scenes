@@ -19,6 +19,17 @@
     return 0;
   }
 
+  // Tail swishes, ears flick, the head follows what it watches and the chest rises.
+  function posed(c, now, purr) {
+    var t = (now || 0) / 1000, asleep = c.mode === 'sleep', flick = c.flick || 0, back = purr * .12;
+    return {
+      tail: [0, c.mode === 'awake' ? .17 : asleep ? .045 : .09, (c.tail || 0) * 1.4],
+      earL: (flick > 0 ? -flick * .6 : 0) - back, earR: (flick < 0 ? -flick * .6 : 0) + back,
+      head: [(c.yaw || 0) * .06 + purr * Math.sin(t * 7) * .025, (c.yaw || 0) * 7, asleep ? Math.sin(t * 1.7) * 1.2 : (c.pitch || 0) * 5],
+      chest: Math.sin(t * (asleep ? 1.7 : 2.4)) * (asleep ? .045 : .024)
+    };
+  }
+
   // c: x, y (where the loaf meets the stone), s (loaf length), f (facing), and the eased pose.
   function drawSprite(cx, c, now, night, diyaGlow) {
     var pose = c.pet > .35 ? 'happy' : c.dab > .15 ? 'dab' : (c.mode === 'awake' || c.eyes > .55) ? 'curious' : 'sleep';
@@ -39,14 +50,16 @@
     cx.save();
     cx.translate(c.x, c.y);
     cx.filter = 'none';
-    cx.save(); cx.scale(1, .3);
-    var sh = cx.createRadialGradient(0, s * .04, 0, 0, s * .04, s * .62);
-    sh.addColorStop(0, 'rgba(6,18,20,.46)'); sh.addColorStop(1, 'rgba(6,18,20,0)');
-    cx.fillStyle = sh; cx.beginPath(); cx.arc(0, s * .06, s * .62, 0, TAU); cx.fill();
+    var rig = g.SceneRig, name = 'cat-' + pose;
+    rig.cast(cx, img, name, w, h, f < 0, night > .45 ? .14 : .3);
+    cx.save(); cx.scale(1, .2);
+    var sh = cx.createRadialGradient(0, 0, 0, 0, 0, s * .46);
+    sh.addColorStop(0, 'rgba(6,18,20,.5)'); sh.addColorStop(.5, 'rgba(6,18,20,.3)'); sh.addColorStop(1, 'rgba(6,18,20,0)');
+    cx.fillStyle = sh; cx.beginPath(); cx.arc(0, 0, s * .46, 0, TAU); cx.fill();
     cx.restore();
     var lean = pose === 'dab' ? Math.sin(Math.max(0, Math.min(1, (1.6 - (c.dab || 0)) / 1.6)) * Math.PI) * .09 : 0;
     cx.scale(f * (1 / Math.sqrt(br)) * (1 + squash * .6), br * (1 - squash));
-    cx.rotate((c.yaw || 0) * .04 + (c.flick || 0) * .05 + lean);
+    cx.rotate(lean);
     if (night > .45 && diyaGlow > 0) {
       cx.save(); cx.globalCompositeOperation = 'lighter';
       var rim = cx.createRadialGradient(-f * s * .2, -s * .35, s * .1, 0, -s * .2, s * .9);
@@ -55,7 +68,7 @@
       cx.fillStyle = rim; cx.fillRect(-s, -s * 1.4, s * 2, s * 1.6);
       cx.restore();
     }
-    cx.drawImage(img, -w * .5, -h * .92, w, h);
+    rig.draw(cx, img, name, -w * .5, -h * .92, w, h, { hold: c.hold || (c.hold = {}), now: now, flip: f < 0, pose: posed(c, now, purr), blink: Math.max(c.blink || 0, c.pet > 0 ? 0 : (.9 - (c.eyes == null ? 1 : c.eyes)) * .7) });
     cx.restore();
     return [c.x + f * s * .12, c.y - h * .72];
   }

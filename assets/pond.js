@@ -683,12 +683,15 @@
 
   function pad(p) {
     var R = p.r * 1.1 + 4, r = p.r, lit = lum(C.g) >= lum(C.i), Lt = lit ? C.g : C.i, Dk = lit ? C.i : C.g, g;
-    if (C.p) { cx.save(); cx.translate(.9, 1.4); cx.fillStyle = css(mix(C.p, Dk, .45), .5); cx.fill(p.P); cx.restore(); }
+    if (C.p) {
+      cx.strokeStyle = css(RC.H, .16); cx.lineWidth = 6; cx.stroke(p.P);
+      cx.save(); cx.translate(1.6, 2.4); cx.fillStyle = css(mix(C.p, Dk, .62), .7); cx.fill(p.P); cx.restore();
+    }
     stamp(sprite(p, R, function () { padArt(p); }), R, p.x, p.y, p.rot + p.b * .04, 1 + p.b * .04);
     if (!C.p) return;
     // Light stays at the upper left while the pad turns.
     g = cx.createLinearGradient(p.x - r * .8, p.y - r * .8, p.x + r * .8, p.y + r * .8);
-    g.addColorStop(0, css(Lt, .2)); g.addColorStop(.45, css(Lt, 0)); g.addColorStop(1, css(Dk, .12));
+    g.addColorStop(0, css([214, 236, 150], .24)); g.addColorStop(.45, css(Lt, 0)); g.addColorStop(1, css(Dk, .2));
     cx.fillStyle = g; cx.fill(p.P);
     g = cx.createLinearGradient(p.x - r, p.y - r, p.x + r, p.y + r);
     g.addColorStop(0, css(mix(C.p, Lt, .55), .9)); g.addColorStop(.5, css(mix(C.p, Lt, .2), .4)); g.addColorStop(1, css(mix(C.p, Dk, .4), .6));
@@ -696,31 +699,42 @@
   }
 
   function padArt(p0) {
-    var p = { x: 0, y: 0, r: p0.r, lotus: p0.lotus, bloom: p0.bloom, ph0: p0.ph0, dew: p0.dew }, P = shape(p, 0, 0, p.r, 0), a = 0, r = p.r, k;
-    var fill = C.p ? mix(C.p, [36, 72, 42], .28) : C.g, rim = C.p ? mix(C.p, C.e, .55) : C.i;
-    var gr = cx.createRadialGradient(p.x - r * .12, p.y - r * .16, r * .08, p.x, p.y, r);
-    gr.addColorStop(0, css(mix(fill, [168, 176, 92], .22))); gr.addColorStop(.62, css(fill)); gr.addColorStop(1, css(mix(fill, [18, 42, 28], .42)));
+    var p = { x: 0, y: 0, r: p0.r, lotus: p0.lotus, bloom: p0.bloom, ph0: p0.ph0, dew: p0.dew }, P = shape(p, 0, 0, p.r, 0), r = p.r, k, v;
+    var fill = C.p ? mix(C.p, [72, 118, 52], .42) : C.g, ink = css(mix(fill, [6, 22, 14], .74));
+    var gr = cx.createRadialGradient(-r * .1, -r * .14, r * .06, 0, 0, r);
+    gr.addColorStop(0, css(mix(fill, [186, 190, 92], .5))); gr.addColorStop(.45, css(mix(fill, [152, 172, 74], .2)));
+    gr.addColorStop(.8, css(mix(fill, [18, 46, 32], .34))); gr.addColorStop(.91, css(mix(fill, [166, 188, 96], .34))); gr.addColorStop(1, css(mix(fill, [22, 52, 34], .3)));
     cx.fillStyle = C.p ? gr : css(fill); cx.fill(P);
-    cx.strokeStyle = css(rim); cx.globalAlpha = C.p ? .7 : .7; cx.lineWidth = 1.4; cx.stroke(P);
-    var vg = cx.createRadialGradient(0, 0, r * .1, 0, 0, r * .95);
-    vg.addColorStop(0, css(mix(fill, C.e, .3), .6)); vg.addColorStop(1, css(mix(fill, C.e, .3), .05));
-    cx.strokeStyle = C.p ? css(mix(fill, [214, 220, 164], .45)) : css(C.i); cx.globalAlpha = C.p ? .55 : .35; cx.lineWidth = .9; cx.beginPath();
-    if (p.lotus) {
-      for (k = 0; k < 15; k++) { var v = a + k * TAU / 15; cx.moveTo(p.x + Math.cos(v) * r * .14, p.y + Math.sin(v) * r * .14); cx.lineTo(p.x + Math.cos(v) * r * .92, p.y + Math.sin(v) * r * .92); }
-      cx.moveTo(p.x + r * .14, p.y); cx.arc(p.x, p.y, r * .14, 0, TAU);
-    } else for (k = 1; k < 12; k++) { var q = a + .13 + k * (TAU - .26) / 12, bw = (k % 2 ? .07 : -.05); cx.moveTo(p.x, p.y); cx.quadraticCurveTo(p.x + Math.cos(q + bw) * r * .5, p.y + Math.sin(q + bw) * r * .5, p.x + Math.cos(q) * r * .9, p.y + Math.sin(q) * r * .9); }
-    cx.stroke(); cx.globalAlpha = 1;
-    if (p.dew) {
-      // A bead of water with a glint.
-      cx.fillStyle = css(mix(fill, C.e, .12)); cx.beginPath(); cx.arc(r * .38, -r * .3, r * .09, 0, TAU); cx.fill();
-      cx.fillStyle = css([255, 255, 255], .85); cx.beginPath(); cx.arc(r * .36, -r * .33, r * .035, 0, TAU); cx.fill();
-    }
+    // Veins sit proud of the leaf: a dark line with a light one along its top.
+    var n = p.lotus ? 15 : 11, hub = p.lotus ? r * .13 : 0;
+    var veins = function () {
+      cx.beginPath();
+      for (k = 0; k < n; k++) {
+        v = p.lotus ? k * TAU / n : .13 + (k + .5) * (TAU - .26) / n;
+        var bw = k % 2 ? .09 : -.07, ex = Math.cos(v) * r * .86, ey = Math.sin(v) * r * .86, mx = Math.cos(v + bw) * r * .48, my = Math.sin(v + bw) * r * .48;
+        cx.moveTo(Math.cos(v) * hub, Math.sin(v) * hub); cx.quadraticCurveTo(mx, my, ex, ey);
+        cx.moveTo(mx * 1.1, my * 1.1); cx.lineTo(Math.cos(v + .17) * r * .76, Math.sin(v + .17) * r * .76);
+      }
+      cx.stroke();
+    };
+    cx.save(); cx.translate(.8, 1.1); cx.strokeStyle = ink; cx.globalAlpha = .34; cx.lineWidth = 1.2; veins(); cx.restore();
+    cx.strokeStyle = C.p ? css([206, 222, 140]) : css(C.i); cx.globalAlpha = .4; cx.lineWidth = 1; veins();
+    cx.globalAlpha = 1;
+    if (C.p) [[-.42, .34, .07], [.5, .2, .05], [.1, .62, .04]].forEach(function (q) { blob(q[0] * r, q[1] * r, q[2] * r * 1.7, [168, 132, 58], .55); });
+    cx.strokeStyle = ink; cx.lineWidth = 1.8; cx.stroke(P);
+    if (p.dew) [[.38, -.3, .1], [.22, -.18, .045]].forEach(function (q) {
+      var x = q[0] * r, y = q[1] * r, d = q[2] * r;
+      cx.fillStyle = css([6, 22, 14], .35); cx.beginPath(); cx.arc(x + d * .3, y + d * .45, d, 0, TAU); cx.fill();
+      cx.fillStyle = css([186, 226, 214], .55); cx.beginPath(); cx.arc(x, y, d, 0, TAU); cx.fill();
+      cx.fillStyle = css([255, 255, 255], .95); cx.beginPath(); cx.arc(x - d * .32, y - d * .36, d * .34, 0, TAU); cx.fill();
+    });
     if (!p.bloom) return;
-    cx.save(); cx.translate(p.x - Math.cos(a) * r * .2, p.y - Math.sin(a) * r * .2); cx.rotate(a);
+    cx.save(); cx.translate(-r * .2, 0);
     [[10, .78, 1], [8, .5, .82]].forEach(function (L, n) {
       cx.fillStyle = css(n ? mix(C.f, C.b, .35) : C.f);
       for (k = 0; k < L[0]; k++) {
         cx.rotate(TAU / L[0]); cx.beginPath(); cx.ellipse(r * L[1] * .5, 0, r * L[1] * .5, r * .11 * L[2], 0, 0, TAU); cx.fill();
+        cx.strokeStyle = css(mix(C.f, C.e, .5), .5); cx.lineWidth = .8; cx.stroke();
       }
       cx.rotate(TAU / 16);
     });
@@ -783,7 +797,16 @@
       }
       cx.restore();
       cx.save(); cx.clip(P); blob(x - r * .38, y - r * .44 * k.e, r * .22, Lt, lit ? .4 : .16); cx.restore();
-      cx.strokeStyle = css(dk, .45); cx.lineWidth = .7; cx.stroke(P);
+      var x = k.x - rk.x, y = k.y - rk.y, g = cx.createRadialGradient(x - k.r * .4, y - k.r * .45, k.r * .08, x, y, k.r * 1.15);
+      g.addColorStop(0, css(mix(st, [226, 232, 214], .4))); g.addColorStop(.55, css(mix(st, C.g, .22))); g.addColorStop(1, css(mix(st, [8, 24, 30], .6)));
+      cx.fillStyle = g; cx.fill(P);
+      cx.save(); cx.clip(P);
+      // A cel-shaded underside, moss along the crown.
+      var cut = new Path2D(); cut.rect(x - k.r * 3, y - k.r * 3, k.r * 6, k.r * 6); cut.addPath(rockPath(k, x - k.r * .16, y - k.r * .2));
+      cx.fillStyle = css([8, 26, 34], .3); cx.fill(cut, 'evenodd');
+      for (var m = 0; m < 7; m++) blob(x - k.r * .6 + m * k.r * .2, y - k.r * k.e * (.62 + .2 * Math.sin(m * 2.3 + k.n[0])), k.r * (.2 + .08 * Math.sin(m + k.n[1])), mo, .8);
+      cx.restore();
+      cx.strokeStyle = css([10, 30, 32], .7); cx.lineWidth = 1.6; cx.stroke(P);
     });
   }
   function drawRocks() { if (rocks.length) stamp(sprite(rk, rk.R, rocksArt), rk.R, rk.x, rk.y, 0, 1); }
@@ -797,26 +820,32 @@
   }
 
   function bloomArt(o) {
-    var r = o.r, open = 1, k, n;
-    var rim = css(mix(C.f, C.e, .45)), mono = !C.p;
+    var r = o.r, k, n, mono = !C.p, ink = css(mix(C.f, [112, 40, 64], mono ? 0 : .55), .7);
+    var tip = mono ? C.f : [244, 170, 188], heart = mono ? C.f : [255, 236, 196];
     cx.save();
-    [[9, 1, .4, .1], [7, .78, .42, .32], [5, .54, .46, .55]].forEach(function (R, i) {
-      var len = r * R[1] * (i ? open : 1), wid = len * R[2];
-      cx.fillStyle = css(mix(C.f, mono ? C.g : [255, 255, 255], mono ? 0 : R[3]));
-      cx.strokeStyle = rim; cx.lineWidth = .8;
+    [[9, 1, .42, 0], [7, .78, .44, .3], [5, .54, .48, .55]].forEach(function (R, i) {
+      var len = r * R[1], wid = len * R[2], g = cx.createLinearGradient(0, 0, len, 0);
+      blob(0, i * 1.5, len * .95, [30, 40, 30], i ? .34 : .18);
+      g.addColorStop(0, css(mix(heart, [255, 255, 255], R[3] * .4))); g.addColorStop(.55, css(mix(C.f, [255, 255, 255], mono ? 0 : R[3]))); g.addColorStop(1, css(mix(tip, [255, 255, 255], R[3])));
+      cx.strokeStyle = ink; cx.lineWidth = 1;
       for (k = 0; k < R[0]; k++) {
         cx.rotate(TAU / R[0]); cx.beginPath(); cx.moveTo(0, 0);
-        cx.quadraticCurveTo(len * .45, -wid, len, 0); cx.quadraticCurveTo(len * .45, wid, 0, 0);
-        cx.globalAlpha = .96; cx.fill(); cx.globalAlpha = .5; cx.stroke();
-        cx.globalAlpha = .22; cx.beginPath(); cx.moveTo(len * .15, 0); cx.lineTo(len * .85, 0); cx.stroke();
+        cx.bezierCurveTo(len * .3, -wid, len * .8, -wid * .7, len, 0); cx.bezierCurveTo(len * .8, wid * .7, len * .3, wid, 0, 0);
+        cx.fillStyle = g; cx.fill(); cx.stroke();
+        cx.globalAlpha = .3; cx.beginPath(); cx.moveTo(len * .2, 0); cx.quadraticCurveTo(len * .55, wid * .1, len * .86, 0); cx.stroke(); cx.globalAlpha = 1;
       }
       cx.rotate(PI / R[0]);
     });
-    cx.globalAlpha = 1; cx.fillStyle = css(mono ? C.g : mix(C.y, C.p, .35)); cx.strokeStyle = rim;
+    cx.fillStyle = css(mono ? C.g : [226, 190, 84]); cx.strokeStyle = ink;
     cx.beginPath(); cx.arc(0, 0, r * .2, 0, TAU); cx.fill(); cx.stroke();
-    cx.fillStyle = css(C.e); cx.globalAlpha = .35;
-    for (k = 0, n = 7; k < n; k++) { var v = k * TAU / n; cx.beginPath(); cx.arc(Math.cos(v) * r * .11, Math.sin(v) * r * .11, r * .028, 0, TAU); cx.fill(); }
-    cx.globalAlpha = 1; cx.restore();
+    for (k = 0, n = 14; k < n; k++) {
+      var v = k * TAU / n;
+      cx.strokeStyle = css(mono ? C.e : [214, 146, 40]); cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(Math.cos(v) * r * .17, Math.sin(v) * r * .17); cx.lineTo(Math.cos(v) * r * .31, Math.sin(v) * r * .31); cx.stroke();
+      cx.fillStyle = css(mono ? C.e : [255, 214, 92]); cx.beginPath(); cx.arc(Math.cos(v) * r * .31, Math.sin(v) * r * .31, r * .034, 0, TAU); cx.fill();
+    }
+    cx.fillStyle = css([140, 104, 40], .7);
+    for (k = 0, n = 7; k < n; k++) { var w = k * TAU / n; cx.beginPath(); cx.arc(Math.cos(w) * r * .1, Math.sin(w) * r * .1, r * .028, 0, TAU); cx.fill(); }
+    cx.restore();
   }
 
   function drawWeed() {
@@ -971,13 +1000,43 @@
     cx.globalAlpha = 1;
   }
 
+  // Leaves overhead, seen only as their shade moving on the pond floor.
+  function canopy() {
+    var k, i, t = clock / 1000, sway = Math.sin(t * .37) * 6 + Math.sin(t * .91 + 1) * 3;
+    sx.globalAlpha = .55;
+    [[.02, .05, .5], [.03, .2, .15], [.14, .02, 1.1], [.3, .03, .75]].forEach(function (c, n) {
+      var len = Math.min(W, H) * (.2 - n * .015), a = c[2] + Math.sin(t * .7 + n) * .03 + sway * .002, x0 = c[0] * W + sway, y0 = c[1] * H;
+      for (k = 0; k < 9; k++) {
+        var f = (k + 1) / 9, side = k % 2 ? 1 : -1, l = len * (.3 - f * .08), la = a + side * (.8 + Math.sin(t * .9 + k + n) * .12);
+        i = Math.cos(a) * len * f; var j = Math.sin(a) * len * f;
+        sx.setTransform(SQ, 0, 0, SQ, 0, 0); sx.beginPath(); sx.ellipse(x0 + i + Math.cos(la) * l * .6, y0 + j + Math.sin(la) * l * .6, l * .62, l * .27, la, 0, TAU); sx.fill();
+      }
+    });
+    sx.globalAlpha = 1;
+  }
+
   function shadows() {
     sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, sh.width, sh.height); sx.fillStyle = css(C.i);
     fish.forEach(function (f) { var o = 5 + 14 * (1 - f.z); sx.setTransform(SQ, 0, 0, SQ, o * .5 * SQ, o * SQ); sx.fill(f.B); });
-    pads.forEach(function (p) { sx.setTransform(SQ, 0, 0, SQ, 9 * SQ, 16 * SQ); sx.fill(p.P); });
+    pads.forEach(function (p) { sx.setTransform(SQ, 0, 0, SQ, 16 * SQ, 26 * SQ); sx.fill(p.P); });
     sx.setTransform(SQ, 0, 0, SQ, 0, 0);
-    lotus.forEach(function (o) { var c = where(o); sx.beginPath(); sx.arc(c[0] + 16, c[1] + 28, o.r * .9, 0, TAU); sx.fill(); });
-    cx.globalAlpha = .13; cx.drawImage(sh, 0, 0, W, H); cx.globalAlpha = 1;
+    lotus.forEach(function (o) { var c = where(o); sx.beginPath(); sx.arc(c[0] + 24, c[1] + 40, o.r * .9, 0, TAU); sx.fill(); });
+    canopy();
+    cx.globalAlpha = .24; cx.drawImage(sh, 0, 0, W, H); cx.globalAlpha = 1;
+  }
+
+  // Where a ripple facet catches the sun, a point of light opens and closes.
+  function sparkle(now) {
+    var t = now / 1000, i, n = W < 600 ? 14 : 30;
+    cx.fillStyle = '#f4fffb';
+    for (i = 0; i < n; i++) {
+      var ph = i * 2.399, beat = t * (.45 + (i % 5) * .09) + ph, a = Math.pow(Math.max(0, Math.sin(beat)), 8) * (.55 + tune.light * .45);
+      if (a < .02) continue;
+      var turn = Math.floor(beat / TAU), x = ((i * .618 + turn * .137) % 1) * W + Math.sin(t * .7 + ph) * 5, y = ((i * .381 + turn * .229) % 1) * H * .86, z = 3 + (i % 4);
+      cx.globalAlpha = a; cx.beginPath(); cx.moveTo(x - z * 2.2, y); cx.quadraticCurveTo(x, y - z * .3, x + z * 2.2, y); cx.quadraticCurveTo(x, y + z * .3, x - z * 2.2, y);
+      cx.moveTo(x, y - z); cx.quadraticCurveTo(x + z * .22, y, x, y + z); cx.quadraticCurveTo(x - z * .22, y, x, y - z); cx.fill();
+    }
+    cx.globalAlpha = 1;
   }
 
   // GPU water where it runs: the colour themes, with motion allowed, until frames run long.
@@ -1028,6 +1087,7 @@
     drawWeed();
     if (tune.lilies) { pads.forEach(pad); lotus.forEach(function (o) { flower(o, now); }); }
     drawPlants();
+    if (C.p) sparkle(now);
     if (tune.petals) drawPetals(now);
     boats.forEach(boat);
     if (fly) dragonfly(fly);
