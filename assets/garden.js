@@ -676,7 +676,7 @@
       if (Math.hypot((x - L.bowl.x) / (L.bowl.r * 1.35), (y - L.bowl.y) / (L.bowl.r * .85)) < 1) continue;
       if (Math.hypot(x - cat.x, y - cat.y) < cat.s * (cat.mode === 'awake' ? 1.45 : .95)) continue;
       if (x > W - 340 && y > H - 84) continue;
-      if (Math.hypot(x - L.diya.x, y - L.diya.y) < u * .55 || taken(x, y, u * .5) || x > W - u * .4) continue;
+      if (Math.hypot(x - L.diya.x, y - L.diya.y) < u * .55 || taken(x, y, u * .9) || x > W - u * .4) continue;
       return { k: 'ground', x: x, y: y, f: rnd() < .5 ? 1 : -1 };
     }
     return null;
@@ -692,7 +692,7 @@
       { k: 'rock', x: L.shrub.x + L.shrub.w * .7, y: H - (W < 640 ? 156 : 78), f: -1 }
     ];
     if (k === 'flower') list = L.flowers.map(function (fl, i) { return { k: 'flower', x: fl.tip[0] + u * .38, y: fl.tip[1] + u * .02, f: -1, i: i }; });
-    list = list.filter(function (p) { return !taken(p.x, p.y, u * .4) && !onPad(p.x, p.y); });
+    list = list.filter(function (p) { return !taken(p.x, p.y, u * .9) && !onPad(p.x, p.y); });
     return list.length ? list[rnd() * list.length | 0] : groundSpot();
   }
   function onPad(x, y) {
