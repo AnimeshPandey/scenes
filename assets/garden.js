@@ -41,7 +41,7 @@
     L.bowl = { x: bowlX, r: u * (narrow ? .42 : .58) };
     L.bowl.y = H - shore - (narrow ? 6 : 10);
     var catX = W - Math.max(u * (narrow ? 1.55 : 2.15), narrow ? 132 : 210);
-    L.cat = { x: catX, y: H - shore - (narrow ? 4 : 8), s: u * (narrow ? .92 : 1.28) };
+    L.cat = { x: catX, y: H - shore - (narrow ? 4 : 8), s: u * (narrow ? .92 : 1.14) };
     L.urn = W >= 540 ? { x: Math.min(W - u * .42, catX + u * .92), y: top(W - u * .42) + bh * .16, s: u * .3 } : null;
     L.blooms = [];
 
@@ -444,6 +444,10 @@
       c.beginPath(); c.ellipse(L.diya.x + (rnd() - .5) * u * .52, L.diya.y + u * .08 + (rnd() - .5) * u * .12, 3, 1.8, rnd() * PI, 0, TAU); c.fill();
     }
 
+    // Stone under the basin and lamp, so neither floats on open water.
+    stone(c, L.bowl.x, L.bowl.y + L.bowl.r * .62, L.bowl.r * 1.45, .4, true, true);
+    stone(c, L.diya.x + u * .1, L.diya.y + u * .12, u * .62, .42, true, true);
+
     gardenUrn(c);
     bowl(c);
     diya(c);
@@ -629,16 +633,15 @@
     return null;
   }
   function perchFor(id) {
-    var ks = PREF[id], k = ks[rnd() * ks.length | 0], list = [], R = pond.rocks();
+    var ks = PREF[id], k = ks[rnd() * ks.length | 0], list = [];
     if (k === 'ground') return groundSpot();
     if (k === 'branch') list = L.perches.filter(function (p) { return id !== 'parakeet' || p.guava || rnd() < .3; });
     if (k === 'bowl') list = L.bowl.perch.map(function (p) { return { k: 'bowl', x: p[0], y: p[1], f: p[2] }; });
     if (k === 'shrub') list = [{ k: 'shrub', x: L.shrubTop[0], y: L.shrubTop[1], f: 1 }];
-    if (k === 'rock' && R.length) list = R.slice(0, 3).map(function (r) { return { k: 'rock', x: r.x - r.r * .1, y: r.y - r.r * r.e * .55, f: -1 }; });
-    if (k === 'rock') list = list.concat([
+    if (k === 'rock') list = [
       { k: 'rock', x: L.cat.x - L.cat.s * .7, y: L.cat.y - L.cat.s * .08, f: 1 },
       { k: 'rock', x: L.shrub.x + L.shrub.w * .7, y: H - (W < 640 ? 156 : 78), f: -1 }
-    ]);
+    ];
     if (k === 'flower') list = L.flowers.map(function (fl, i) { return { k: 'flower', x: fl.tip[0] + u * .38, y: fl.tip[1] + u * .02, f: -1, i: i }; });
     list = list.filter(function (p) { return !taken(p.x, p.y, u * .4) && !onPad(p.x, p.y); });
     return list.length ? list[rnd() * list.length | 0] : groundSpot();
@@ -656,7 +659,7 @@
       var p = perchFor(id); if (!p) break;
       var sex = (id === 'sparrow' && i) || (id !== 'sparrow' && id !== 'myna' && id !== 'bulbul' && rnd() < .4) ? 'f' : 'm', side = rnd() < .5 ? -1 : 1;
       var o = {
-        sp: id, sex: sex, s: u * .64, f: p.f, fx: p.f, seed: rnd() * 10,
+        sp: id, sex: sex, s: u * .58, f: p.f, fx: p.f, seed: rnd() * 10,
         perch: p, tx: p.x, ty: p.y, st: 'fly', k: 0, flap: rnd() * TAU,
         sy: 1, svy: 0, glidePh: rnd() * TAU, bank: 0,
         pose: { fly: 1, sy: 1 }, act: null, at: 1 + rnd() * 2, blink: 1.5 + rnd() * 3, until: 0, delay: i * (.45 + rnd() * .65)
