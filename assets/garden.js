@@ -692,7 +692,7 @@
       { k: 'rock', x: L.shrub.x + L.shrub.w * .7, y: H - (W < 640 ? 156 : 78), f: -1 }
     ];
     if (k === 'flower') list = L.flowers.map(function (fl, i) { return { k: 'flower', x: fl.tip[0] + u * .38, y: fl.tip[1] + u * .02, f: -1, i: i }; });
-    list = list.filter(function (p) { return !taken(p.x, p.y, u * .9) && !onPad(p.x, p.y); });
+    list = list.filter(function (p) { return !taken(p.x, p.y, u * .9) && !onPad(p.x, p.y) && (p.k !== 'bowl' || Math.hypot(p.x - cat.x, p.y - cat.y) > cat.s * 1.45); });
     return list.length ? list[rnd() * list.length | 0] : groundSpot();
   }
   function onPad(x, y) {
