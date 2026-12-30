@@ -369,3 +369,25 @@ const dock = html.slice(html.indexOf('<nav class="bar"'), html.indexOf('</nav>')
 assert.deepStrictEqual(dock.match(/<button id="[a-z-]+"/g).map(b => b.split('"')[1]), ['timer-chip', 'log-open', 'pause']);
 assert.ok(/id="settings-panel"[^>]*hidden/.test(html), 'pond controls stay hidden until asked for');
 console.log('quiet controls checks pass');
+
+const birds = require('../assets/birds.js').SceneBirds;
+const rest = { fly: .5, flap: 1 };
+const channels = [...fs.readFileSync(__dirname + '/../assets/garden.js', 'utf8').matchAll(/smoothKey\(p, '(\w+)'/g)].map(m => m[1]).concat('walk');
+channels.forEach(k => assert.notDeepStrictEqual(birds.motion({ ...rest, [k]: .9 }), birds.motion(rest), 'the bird sprite ignores ' + k));
+console.log('bird motion checks pass: ' + channels.length + ' channels');
+
+const catMod = {};
+new Function(fs.readFileSync(__dirname + '/../assets/cat.js', 'utf8')).call(catMod);
+catMod.SceneSprites = { cat: pose => ({ pose, naturalWidth: 1, naturalHeight: 1 }) };
+let drawn;
+const fake = new Proxy({}, { get: (_, k) => k === 'drawImage' ? img => { drawn = img.pose; } : () => ({ addColorStop() {} }), set: () => true });
+const puss = { x: 0, y: 0, s: 100, f: 1, mode: 'awake', eyes: 1, pet: 0, dab: 0 };
+const show = now => { catMod.SceneCat.draw(fake, puss, now, 0, 0); return drawn; };
+assert.strictEqual(show(1000), 'curious');
+puss.pet = 3;
+assert.strictEqual(show(1016), 'curious', 'the old pose squashes first');
+assert.strictEqual(show(1116), 'curious');
+assert.strictEqual(show(1200), 'happy');
+puss.pet = 0;
+assert.strictEqual(show(9000), 'curious', 'a still swaps at once');
+console.log('cat swap checks pass');

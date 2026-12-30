@@ -160,14 +160,25 @@
     return 0;
   }
 
+  // Every visible pose channel must move the one sprite; offsets are body heights.
+  function motion(p) {
+    var fly = p.fly || 0, walk = p.walk != null ? Math.sin(p.walk) : 0, flap = fly > .08 ? Math.sin(p.flap || 0) * (1 - (p.glide || 0) * .8) : 0;
+    var squash = (p.crouch || 0) * .14 - (p.open || 0) * .05 + Math.abs(flap) * .09, grow = 1 + (p.fluff || 0) * .08;
+    return {
+      x: p.hx || 0,
+      y: (p.hy || 0) - (p.dip || 0) - Math.abs(walk) * .03 - flap * fly * .05,
+      rot: (p.bank || 0) * .35 * fly + (p.peck || 0) * .36 - (p.sing || 0) * .14 - (p.preen || 0) * .3 + (p.ba || 0) * .8 + (p.cock || 0) * .3 + (p.dt || 0) * .5 - (p.fan || 0) * .12 + walk * .07,
+      sx: grow * (1 + squash * .55), sy: grow * (1 - squash)
+    };
+  }
+
   function drawSprite(cx, b, now) {
     var img = g.SceneSprites && g.SceneSprites.bird(b.sp);
     if (!img) return false;
     var S = spec(b.sp, b.sex), p = b.pose || {}, f = b.fx != null ? b.fx : (b.f || 1);
     var fly = p.fly || 0, sy = p.sy || 1, sx = 1 / Math.sqrt(Math.max(.72, Math.min(1.35, sy)));
     var breath = fly > .45 ? 0 : Math.sin((now || 0) / 420 + (b.seed || 0)) * .018;
-    var flap = fly > .08 ? Math.sin(p.flap || 0) : 0;
-    var h = b.s * S.size * (b.sp === 'sunbird' ? 1.72 : b.sp === 'sparrow' ? 1.55 : b.sp === 'parakeet' ? 1.85 : 1.68);
+    var m = motion(p), h = b.s * S.size * (b.sp === 'sunbird' ? 1.72 : b.sp === 'sparrow' ? 1.55 : b.sp === 'parakeet' ? 1.85 : 1.68);
     var w = h * (img.naturalWidth / Math.max(1, img.naturalHeight));
     var style = g.SceneArt && g.SceneArt.style || 'plate';
     var face = Math.abs(f) < .2 ? (f < 0 ? -1 : 1) : f;
@@ -182,9 +193,9 @@
       cx.fillStyle = sh; cx.beginPath(); cx.arc(face * h * .04, h * .1, h * .42, 0, TAU); cx.fill();
       cx.restore();
     }
-    cx.scale(face * sx, sy * (1 + breath));
-    cx.rotate((p.bank || 0) * .35 * fly + (p.peck || 0) * .28 - (p.sing || 0) * .08);
-    if (fly > .08) cx.scale(1, 1 - Math.abs(flap) * .08);
+    cx.translate(m.x * h * face, m.y * h);
+    cx.scale(face * sx * m.sx, sy * (1 + breath) * m.sy);
+    cx.rotate(m.rot);
     cx.drawImage(img, -w * .52, -h * .92, w, h);
     cx.restore();
     return true;
@@ -382,5 +393,5 @@
     draw(x, { sp: id, sex: sex, x: d * .5, y: c.height * .84, f: 1, fx: 1, s: d * (id === 'parakeet' ? .42 : id === 'sunbird' ? .88 : id === 'sparrow' ? .68 : .56), pose: { noShadow: 1, cock: id === 'robin' ? -.2 : 0 } }, 0);
   }
 
-  g.SceneBirds = { draw: draw, spec: spec, portrait: portrait, ids: Object.keys(SP) };
+  g.SceneBirds = { draw: draw, motion: motion, spec: spec, portrait: portrait, ids: Object.keys(SP) };
 })(this);
