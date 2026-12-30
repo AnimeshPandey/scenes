@@ -14,7 +14,7 @@
     'float l=-dot(G,vec2(-.51,.86))*7.,t=clamp(-l,0.,1.)*la;' +
     'vec3 N=normalize(vec3(-G*2.2,1));float spec=pow(max(dot(N,vec3(-.29,.46,.84)),0.),220.);' +
     'float k=clamp(clamp(l,0.,1.)*ha+spec*.72,0.,1.);' +
-    'c.rgb=mix(c.rgb,vec3(.10,.34,.36),.08);' +
+    'c.rgb=mix(c.rgb,vec3(.16,.42,.44),.025);' +
     'c=c*(1.-t)+vec4(lo,1)*t;o=c*(1.-k)+vec4(mix(hi,vec3(.62,.86,.84),.28),1)*k;}'
 
   window.koiWater = function (cv) {

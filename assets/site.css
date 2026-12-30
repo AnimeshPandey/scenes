@@ -102,11 +102,14 @@ html, body {
 #garden {
   position: fixed;
   inset: 0;
-  background: radial-gradient(ellipse 80% 70% at 50% 42%, #1a5c62, #123e46 70%, #0c2c32);
+  background: radial-gradient(ellipse 80% 70% at 50% 42%, #246c72, #174e56 70%, #0e343c);
   touch-action: manipulation;
 }
 #garden canvas, #grade, #light { position: absolute; inset: 0; width: 100%; height: 100%; }
 #bank, #life, #glow, #grade, #light { pointer-events: none; }
+#bank, #koi-water, #glow { visibility: hidden; }
+:root[data-look="tone"] #koi, :root[data-look="tone"] #life { filter: sepia(.42) saturate(.8); }
+:root[data-look="ink"] #koi, :root[data-look="ink"] #life { filter: grayscale(.72) contrast(1.16); }
 #koi:focus-visible { outline: 3px solid #f6f1e7; outline-offset: -6px; }
 #grade { mix-blend-mode: multiply; background: #fff; transition: background-color 15s linear; }
 #light { mix-blend-mode: screen; }
@@ -932,9 +935,9 @@ code {
   .looks-bar { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
   .top-actions { top: max(62px, calc(env(safe-area-inset-top) + 54px)); left: max(10px, env(safe-area-inset-left)); }
   .hint {
-    left: calc(50% + 28px);
-    bottom: max(128px, calc(env(safe-area-inset-bottom) + 118px));
-    max-width: calc(100vw - 148px);
+    left: 50%;
+    bottom: max(214px, calc(env(safe-area-inset-bottom) + 204px));
+    max-width: calc(100vw - 36px);
     font-size: 12px;
     text-align: center;
   }

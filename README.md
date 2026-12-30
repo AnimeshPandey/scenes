@@ -61,7 +61,7 @@ Every bird is rendered through an articulated multi-part watercolor engine (`ass
   <img src="docs/screenshots/mobile-portrait.png" alt="Scenes responsive mobile portrait layout at 375x812 with rose-ringed parakeet, red-vented bulbul, common myna, koi, damselfly, butterflies, and sleeping cat clear of the bottom dock" width="320">
 </p>
 
-- **Pond controls**: Settings opens sliders for koi count, size, light, waves, and rain, plus Lilies and Petals toggles and Reset pond. A 25/5 focus timer, pond sound, and full screen sit with the look chips. Glide the pointer for rings, tap or double-tap to feed, and scroll to stir.
+- **Pond controls**: Settings opens sliders for koi count (default 12), size, light, waves, and rain, plus Lilies and Petals toggles and Reset pond. A 25/5 focus timer, pond sound, and full screen sit with the look chips. Glide the pointer for rings, tap or double-tap to feed, and scroll to stir.
 - **Zero-overlap adaptive layout**: Checked at `390×844` and a wide desktop. On a phone the timer moves under the look chips, the cat and corner rocks sit above the dock, and Settings, Feed, Visitors, and Pause stay clear of each other.
 - **WCAG 2.2 AA accessible**: Verified with zero violations; features WAI-ARIA roving-tabindex tablist navigation (`ArrowLeft`/`ArrowRight`/`Home`/`End`), semantic `<dialog>` modal with `Escape` and backdrop dismiss, polite live-region announcements, high-contrast surfaces in both day and night palettes, and automatic `prefers-reduced-motion` support.
 
@@ -106,7 +106,7 @@ Open **http://localhost:8765/**. Useful URL query switches:
 - `?time=18:40` — pin the garden clock to any hour (`06:05` dawn, `08:30` morning, `18:15` dusk, `22:00` night).
 - `?speed=60` — run the 24-hour cycle sixty times faster.
 - `?wallpaper` — hide HUD chrome and dock buttons (used by desktop wallpaper packages).
-- `?fps=60` — override the frame rate cap (default `30` FPS for calm desktop battery efficiency).
+- `?fps=30` — override the frame rate cap (default `60` FPS).
 - `/lab.html` — inspect every bird in every pose and style.
 - `/tools/motion-preview.html` — open the 10-room 3D Biological Motion & Weather Studio.
 
@@ -114,7 +114,7 @@ Open **http://localhost:8765/**. Useful URL query switches:
 
 ## Desktop Wallpapers
 
-Run `sh scripts/package.sh` to generate lightweight (~287 KB) self-contained wallpaper archives in `download/`:
+Run `sh scripts/package.sh` to generate lightweight (~405 KB) self-contained wallpaper archives in `download/`:
 
 - **Wallpaper Engine (Windows)**: `download/scenes-wallpaper-engine.zip` (includes `project.json` with FPS, pause, and bird-name property listeners).
 - **Lively Wallpaper (Windows)**: `download/scenes-lively.zip` (includes `LivelyInfo.json` & `LivelyProperties.json`).

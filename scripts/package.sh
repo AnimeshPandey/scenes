@@ -10,7 +10,7 @@ for host in wallpaper-engine lively; do
     [ "$(basename "$item")" = "3d" ] && continue
     cp -R "$item" "$d/assets/"
   done
-  rm -f "$d/assets/icons/icon-512.png" "$d/assets/icons/icon-192.png"
+  rm -f "$d/assets/icons/icon-512.png" "$d/assets/icons/icon-192.png" "$d/assets/icons/apple-touch-icon.png"
   cp LICENSE ART-LICENSE "$d/"
   sed 's/<html lang="en">/<html lang="en" data-wallpaper>/' index.html > "$d/index.html"
   cp wallpaper/$host/* "$d/"

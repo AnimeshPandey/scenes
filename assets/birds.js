@@ -173,8 +173,7 @@
     var face = Math.abs(f) < .2 ? (f < 0 ? -1 : 1) : f;
     cx.save();
     cx.translate(b.x, b.y);
-    if (style === 'tone') cx.filter = 'sepia(.45) saturate(.78)';
-    else if (style === 'ink') cx.filter = 'grayscale(.55) contrast(1.12)';
+    cx.filter = 'none';
     if (!p.noShadow && fly < .72) {
       cx.save(); cx.scale(1, .28);
       var sh = cx.createRadialGradient(face * h * .04, h * .08, 0, face * h * .04, h * .08, h * .42);
@@ -208,8 +207,7 @@
     var style = g.SceneArt && g.SceneArt.style || 'plate';
 
     cx.save(); cx.translate(b.x, b.y);
-    if (style === 'tone') cx.filter = 'sepia(.62) saturate(.72) contrast(.96)';
-    else if (style === 'ink') cx.filter = 'grayscale(.82) contrast(1.22)';
+    cx.filter = 'none';
 
     // Dual-layer contact shadow + ambient occlusion directly under feet/perch (no floating cutouts!)
     if (!p.noShadow && fly < .65) {

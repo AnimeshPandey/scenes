@@ -32,8 +32,7 @@
     var style = g.SceneArt && g.SceneArt.style || 'plate';
     cx.save();
     cx.translate(c.x, c.y);
-    if (style === 'tone') cx.filter = 'sepia(.42) saturate(.8)';
-    else if (style === 'ink') cx.filter = 'grayscale(.5) contrast(1.1)';
+    cx.filter = 'none';
     cx.save(); cx.scale(1, .3);
     var sh = cx.createRadialGradient(0, s * .04, 0, 0, s * .04, s * .62);
     sh.addColorStop(0, 'rgba(6,18,20,.46)'); sh.addColorStop(1, 'rgba(6,18,20,0)');
@@ -67,8 +66,7 @@
     var style = g.SceneArt && g.SceneArt.style || 'plate';
 
     cx.save(); cx.translate(c.x + vib * s, c.y);
-    if (style === 'tone') cx.filter = 'sepia(.62) saturate(.72) contrast(.96)';
-    else if (style === 'ink') cx.filter = 'grayscale(.82) contrast(1.22)';
+    cx.filter = 'none';
 
     // Dual-layer contact shadow + ambient occlusion directly under the cat's loaf
     cx.save(); cx.scale(f * s, s);
