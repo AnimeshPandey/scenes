@@ -10,10 +10,12 @@
   var MIX = 'precision highp float;uniform sampler2D u,h;uniform vec2 r,R,e;uniform vec4 g[16];uniform int n;uniform vec3 hi,lo;uniform float ha,la;out vec4 o;' +
     'float H(vec2 q){\n#ifdef SIM\nreturn texture(h,q).r;\n#else\nfloat s=0.;for(int i=0;i<16;i++){if(i>=n)break;float d=length((q-g[i].xy)*R)-g[i].z;s+=g[i].w*sin(d*.7)*exp(-d*d*.03);}return s;\n#endif\n}' +
     'void main(){vec2 q=gl_FragCoord.xy/r,G=vec2(H(q+vec2(e.x,0))-H(q-vec2(e.x,0)),H(q+vec2(0,e.y))-H(q-vec2(0,e.y)));' +
-    'vec2 w=q+G*18./R;vec4 c=texture(u,vec2(w.x,1.-w.y));' +
-    'float l=-dot(G,vec2(-.51,.86))*8.,t=clamp(-l,0.,1.)*la;' +
-    'vec3 N=normalize(vec3(-G*2.5,1));float k=clamp(clamp(l,0.,1.)*ha+pow(max(dot(N,vec3(-.29,.46,.84)),0.),240.)*.9,0.,1.);' +
-    'c=c*(1.-t)+vec4(lo,1)*t;o=c*(1.-k)+vec4(hi,1)*k;}';
+    'vec2 w=q+G*16./R;vec4 c=texture(u,vec2(w.x,1.-w.y));' +
+    'float l=-dot(G,vec2(-.51,.86))*7.,t=clamp(-l,0.,1.)*la;' +
+    'vec3 N=normalize(vec3(-G*2.2,1));float spec=pow(max(dot(N,vec3(-.29,.46,.84)),0.),220.);' +
+    'float k=clamp(clamp(l,0.,1.)*ha+spec*.72,0.,1.);' +
+    'c.rgb=mix(c.rgb,vec3(.16,.42,.44),.025);' +
+    'c=c*(1.-t)+vec4(lo,1)*t;o=c*(1.-k)+vec4(mix(hi,vec3(.62,.86,.84),.28),1)*k;}'
 
   window.koiWater = function (cv) {
     var gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });

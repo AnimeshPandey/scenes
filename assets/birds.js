@@ -93,21 +93,27 @@
   }
 
   // A flight wing from the shoulder: w runs from -1 (raised) to 1 (lowered).
-  function flightWing(cx, Sh, w, wl, wc, col, edge, al) {
-    var phi = Math.atan2(w, -.38), k = .32 + .68 * Math.abs(w), sx = Math.cos(phi) * wl * k, sy = Math.sin(phi) * wl * k, px = -Math.sin(phi), py = Math.cos(phi);
+  function flightWing(cx, Sh, w, wl, wc, col, edge, al, glide) {
+    var effW = glide ? -0.18 + w * 0.14 : w;
+    var phi = Math.atan2(effW, -.38), k = glide ? .92 : (.36 + .64 * Math.abs(effW));
+    var sx = Math.cos(phi) * wl * k, sy = Math.sin(phi) * wl * k, px = -Math.sin(phi), py = Math.cos(phi);
     if (px > 0) { px = -px; py = -py; }
     var pt = function (u, v) { return [Sh[0] + sx * u + px * wc * v, Sh[1] + sy * u + py * wc * v]; };
-    var E = [[0, 0], [.45, -.06], [.82, .02], [1, .14], [.9, .3], [.78, .4], [.64, .46], [.48, .5], [.26, .54], [0, .44]], Q = E.map(function (e) { return pt(e[0], e[1]); }), P = new Path2D(), i;
+    var E = [[0, 0], [.42, -.07], [.78, -.01], [1.02, .12], [.93, .29], [.8, .41], [.66, .47], [.49, .52], [.26, .55], [0, .44]], Q = E.map(function (e) { return pt(e[0], e[1]); }), P = new Path2D(), i;
     P.moveTo(Q[0][0], Q[0][1]);
     for (i = 1; i < Q.length; i++) { var m = Q[(i + 1) % Q.length]; P.quadraticCurveTo(Q[i][0], Q[i][1], (Q[i][0] + m[0]) / 2, (Q[i][1] + m[1]) / 2); }
     P.closePath();
     cx.globalAlpha = al; cx.fillStyle = css(col); cx.fill(P);
     cx.save(); cx.clip(P);
     var a = pt(.1, 0), b = pt(.9, .5), gr = cx.createLinearGradient(a[0], a[1], b[0], b[1]);
-    gr.addColorStop(0, css(WH, .14)); gr.addColorStop(1, css(BK, .22)); cx.fillStyle = gr; cx.fill(P);
-    cx.strokeStyle = css(edge, .55); cx.lineWidth = .012; cx.beginPath();
-    for (i = 0; i < 6; i++) { var o = pt(.42 + i * .02, .12 + i * .02), e = Q[4 + Math.min(i, 5) - (i > 4 ? 1 : 0)] || Q[8]; cx.moveTo(o[0], o[1]); cx.lineTo(e[0], e[1]); }
-    cx.stroke(); cx.restore(); cx.globalAlpha = 1;
+    gr.addColorStop(0, css(WH, .2)); gr.addColorStop(.5, css(WH, 0)); gr.addColorStop(1, css(BK, .24)); cx.fillStyle = gr; cx.fill(P);
+    cx.strokeStyle = css(edge, .6); cx.lineWidth = .012; cx.beginPath();
+    for (i = 0; i < 6; i++) { var o = pt(.4 + i * .025, .12 + i * .022), e = Q[4 + Math.min(i, 5) - (i > 4 ? 1 : 0)] || Q[8]; cx.moveTo(o[0], o[1]); cx.lineTo(e[0], e[1]); }
+    cx.stroke(); cx.restore();
+    // Subtle sunlit leading edge
+    cx.strokeStyle = css(mix(edge, WH, .35), .35 * al); cx.lineWidth = .009; cx.beginPath();
+    cx.moveTo(Q[0][0], Q[0][1]); cx.quadraticCurveTo(Q[1][0], Q[1][1], Q[3][0], Q[3][1]); cx.stroke();
+    cx.globalAlpha = 1;
   }
 
   function bill(cx, B, open, hr) {
@@ -146,57 +152,106 @@
     });
   }
 
-  var HF = { parakeet: 1.7, sunbird: 1.25 };
-  function art(cx, b, now) {
-    var A = g.SceneArt, D = A[b.sp], p = b.pose || {}, f = b.f || 1, fly = p.fly || 0;
-    var h = b.s * SP[b.sp].size * (HF[b.sp] || 1.15) * (1 + (p.fluff || 0) * .06);
-    if (!fly && !p.grip && !p.noShadow) {
-      var sg = cx.createRadialGradient(0, 0, 0, 0, 0, h * .22); sg.addColorStop(0, 'rgba(20,24,18,.3)'); sg.addColorStop(1, 'rgba(20,24,18,0)');
-      cx.save(); cx.translate(b.x, b.y); cx.scale(1, .2); cx.fillStyle = sg; cx.beginPath(); cx.arc(0, 0, h * .22, 0, TAU); cx.fill(); cx.restore();
+  // Asymmetric organic breath wave (gentle inhale, slightly longer exhale, soft rest pause)
+  function breath(t) {
+    var u = ((t % 1) + 1) % 1;
+    if (u < .38) return Math.sin(u / .38 * PI * .5);
+    if (u < .88) return Math.cos((u - .38) / .5 * PI * .5);
+    return 0;
+  }
+
+  function drawSprite(cx, b, now) {
+    var img = g.SceneSprites && g.SceneSprites.bird(b.sp);
+    if (!img) return false;
+    var S = spec(b.sp, b.sex), p = b.pose || {}, f = b.fx != null ? b.fx : (b.f || 1);
+    var fly = p.fly || 0, sy = p.sy || 1, sx = 1 / Math.sqrt(Math.max(.72, Math.min(1.35, sy)));
+    var breath = fly > .45 ? 0 : Math.sin((now || 0) / 420 + (b.seed || 0)) * .018;
+    var flap = fly > .08 ? Math.sin(p.flap || 0) : 0;
+    var h = b.s * S.size * (b.sp === 'sunbird' ? 1.72 : b.sp === 'sparrow' ? 1.55 : b.sp === 'parakeet' ? 1.85 : 1.68);
+    var w = h * (img.naturalWidth / Math.max(1, img.naturalHeight));
+    var style = g.SceneArt && g.SceneArt.style || 'plate';
+    var face = Math.abs(f) < .2 ? (f < 0 ? -1 : 1) : f;
+    cx.save();
+    cx.translate(b.x, b.y);
+    cx.filter = 'none';
+    if (!p.noShadow && fly < .72) {
+      cx.save(); cx.scale(1, .28);
+      var sh = cx.createRadialGradient(face * h * .04, h * .08, 0, face * h * .04, h * .08, h * .42);
+      sh.addColorStop(0, 'rgba(8,22,24,' + (.38 * (1 - fly / .72)).toFixed(3) + ')');
+      sh.addColorStop(1, 'rgba(8,22,24,0)');
+      cx.fillStyle = sh; cx.beginPath(); cx.arc(face * h * .04, h * .1, h * .42, 0, TAU); cx.fill();
+      cx.restore();
     }
-    cx.save(); cx.translate(b.x + (p.hover ? Math.sin(now / 40) * h * .02 : 0), b.y);
-    cx.rotate(f * ((p.peck || 0) * .5 - (p.preen || 0) * .25 - (p.sing || 0) * .12 + fly * .6));
-    if (!fly) cx.scale(1, 1 + Math.sin(now / 650 + b.x) * .012);
-    var o = { x: 0, y: 0, h: h, flip: (D.face || 1) !== f, style: A.style, dpr: g.devicePixelRatio || 1 }, k = h / D.h;
-    var sx = (D.face || 1) * f * (D.x0 + D.w * .42) * k, sy = (D.y0 + D.h * .36) * k, Lw = Math.min(D.w, D.h * .6) * k * .8, c = Lw * .5;
-    var W = new Path2D(); W.moveTo(f * c * .6, 0); W.quadraticCurveTo(f * c * .2, -Lw * .7, -f * Lw * .35, -Lw); W.quadraticCurveTo(-f * c * .2, -Lw * .45, -f * c * .9, 0); W.closePath();
-    function wing(ph, al) {
-      cx.save(); cx.translate(sx, sy); cx.scale(1, Math.sin(ph)); cx.globalAlpha = al * fly;
-      cx.fillStyle = A.tint(b.sp, A.style); cx.fill(W); cx.restore();
-    }
-    if (fly) { wing((p.flap || 0) - .25, .45); [[.08, .28]].forEach(function (q) { cx.globalAlpha = q[1] * fly; A.draw(cx, b.sp, Object.assign({}, o, { x: -f * h * q[0] })); }); }
-    cx.globalAlpha = 1; A.draw(cx, b.sp, o);
-    if (fly) wing(p.flap || 0, .7);
+    cx.scale(face * sx, sy * (1 + breath));
+    cx.rotate((p.bank || 0) * .35 * fly + (p.peck || 0) * .28 - (p.sing || 0) * .08);
+    if (fly > .08) cx.scale(1, 1 - Math.abs(flap) * .08);
+    cx.drawImage(img, -w * .52, -h * .92, w, h);
     cx.restore();
+    return true;
   }
 
   function draw(cx, b, now) {
-    if (g.SceneArt && g.SceneArt.has(b.sp)) return art(cx, b, now);
-    var S = spec(b.sp, b.sex), p = b.pose || {}, f = b.f || 1, s = b.s * S.size, fly = p.fly || 0, hov = p.hover ? 1 : 0;
-    var bl = S.bl, bh = S.bh * (1 + (p.fluff || 0) * .16), hr = S.hr * (1 + (p.fluff || 0) * .08), peck = p.peck || 0, pre = p.preen || 0;
-    var tilt = S.tilt * (1 - fly) + fly * (hov ? .75 : .04) + (p.dt || 0) - peck * .5;
-    var leg = S.leg * (1 - fly) * (1 - (p.crouch || 0) * .5), hp = T([0, 0], tilt)(.02 * bl, .38 * bh), O = [-hp[0], -leg - hp[1]], t = T(O, tilt), hip = [0, -leg];
+    if (drawSprite(cx, b, now)) return;
+    var S = spec(b.sp, b.sex), p = b.pose || {}, f = b.f || 1;
+    var fx = b.fx != null ? b.fx : f;
+    // Clamp foreshortening away from zero only slightly so turns glide smoothly without collapsing
+    var sxTurn = Math.abs(fx) < .24 ? (fx < 0 ? -.24 : .24) : fx;
+    var s = b.s * S.size, fly = p.fly || 0, hov = p.hover ? 1 : 0, glide = p.glide || 0;
+    var sy = p.sy || 1, sx = 1 / Math.sqrt(Math.max(.65, Math.min(1.45, sy)));
+    var br = fly > .5 ? 0 : breath((now || 0) / 2400 + (b.seed || 0)) * .022;
+    var bl = S.bl, bh = S.bh * (1 + (p.fluff || 0) * .16 + br + (p.sing || 0) * .06), hr = S.hr * (1 + (p.fluff || 0) * .08);
+    var peck = p.peck || 0, pre = p.preen || 0;
+    var tilt = S.tilt * (1 - fly) + fly * (hov ? .72 : .06) + (p.dt || 0) + (p.bank || 0) * fly - peck * .48 + (p.sing || 0) * .18;
+    var leg = S.leg * (1 - fly * .85) * (1 - (p.crouch || 0) * .52), hp = T([0, 0], tilt)(.02 * bl, .38 * bh), O = [-hp[0], -leg - hp[1]], t = T(O, tilt), hip = [0, -leg];
     var lx = -f * .6, ly = -.8;
-    cx.save(); cx.translate(b.x, b.y); cx.scale(f * s, s); cx.lineJoin = cx.lineCap = 'round';
+    var style = g.SceneArt && g.SceneArt.style || 'plate';
 
-    if (!fly && !p.grip && !p.noShadow) { var sg = cx.createRadialGradient(.04 * f, 0, 0, .04 * f, 0, .42); sg.addColorStop(0, 'rgba(20,24,18,.3)'); sg.addColorStop(1, 'rgba(20,24,18,0)'); cx.save(); cx.scale(1, .2); cx.fillStyle = sg; cx.beginPath(); cx.arc(.04 * f, 0, .42, 0, TAU); cx.fill(); cx.restore(); }
+    cx.save(); cx.translate(b.x, b.y);
+    cx.filter = 'none';
 
-    // Head: level on the neck, pulled down to peck or back to preen.
-    var nk = t(.36 * bl, -.4 * bh), H = [nk[0] + hr * .3, nk[1] - hr * .55];
+    // Dual-layer contact shadow + ambient occlusion directly under feet/perch (no floating cutouts!)
+    if (!p.noShadow && fly < .65) {
+      var shA = (1 - fly / .65);
+      cx.save();
+      cx.scale(s, s);
+      if (p.grip) {
+        var pg = cx.createRadialGradient(0, .02, 0, 0, .02, .28);
+        pg.addColorStop(0, 'rgba(18,22,16,' + (.26 * shA).toFixed(3) + ')');
+        pg.addColorStop(1, 'rgba(18,22,16,0)');
+        cx.scale(1, .28); cx.fillStyle = pg; cx.beginPath(); cx.arc(0, .06, .28, 0, TAU); cx.fill();
+      } else {
+        // Wide soft ambient occlusion pool
+        var sg1 = cx.createRadialGradient(.03 * f, .02, 0, .03 * f, .02, .52);
+        sg1.addColorStop(0, 'rgba(18,28,16,' + (.24 * shA).toFixed(3) + ')');
+        sg1.addColorStop(.55, 'rgba(18,28,16,' + (.12 * shA).toFixed(3) + ')');
+        sg1.addColorStop(1, 'rgba(18,28,16,0)');
+        cx.save(); cx.scale(1, .24); cx.fillStyle = sg1; cx.beginPath(); cx.arc(.03 * f, .08, .52, 0, TAU); cx.fill(); cx.restore();
+        // Tight dark contact core directly under claws
+        var sg2 = cx.createRadialGradient(0, 0, 0, 0, 0, .24);
+        sg2.addColorStop(0, 'rgba(12,18,12,' + (.42 * shA).toFixed(3) + ')');
+        sg2.addColorStop(1, 'rgba(12,18,12,0)');
+        cx.save(); cx.scale(1, .22); cx.fillStyle = sg2; cx.beginPath(); cx.arc(0, 0, .24, 0, TAU); cx.fill(); cx.restore();
+      }
+      cx.restore();
+    }
+
+    cx.scale(sxTurn * s * sx, s * sy); cx.lineJoin = cx.lineCap = 'round';
+
+    // Head: level on the neck, pulled down to peck or back to preen, with subtle saccadic look & breath bob.
+    var nk = t(.36 * bl, -.4 * bh), H = [nk[0] + hr * .3, nk[1] - hr * .55 - br * .45];
     if (fly) { var hf = t(.52 * bl, -.12 * bh); H = [H[0] + (hf[0] + hr * .45 - H[0]) * fly, H[1] + (hf[1] - hr * .25 - H[1]) * fly]; }
     if (peck) { var tx = .5 * bl + .12, ty = -hr * .9 - (p.dip || 0); H = [H[0] + (tx - H[0]) * peck, H[1] + (ty - H[1]) * peck]; }
-    var ba = peck * 1.05 + (p.ba || 0) - (p.sing || 0) * .35;
+    var ba = peck * 1.05 + (p.ba || 0) - (p.sing || 0) * .38;
     if (pre) { var pr = t(-.06 * bl, -.62 * bh); H = [H[0] + (pr[0] - H[0]) * pre, H[1] + (pr[1] - H[1]) * pre]; ba += (PI * .82 - ba) * pre; }
     H[0] += p.hx || 0; H[1] += p.hy || 0;
 
     // Behind the body: far wing in flight, the tail.
-    var wl = bl * (b.sp === 'parakeet' ? 1.25 : 1.05), wc = bh * .95, Sh = t(.14 * bl, -.32 * bh), ws = Math.sin(p.flap || 0);
-    if (fly) {
-      if (hov) [-1, .5].forEach(function (w) { flightWing(cx, [Sh[0] - .02, Sh[1] - .03], w, wl, wc, mix(S.wing.col, BK, .3), S.wing.edge, .22 * fly); });
-      flightWing(cx, [Sh[0] - .02, Sh[1] - .03], Math.sin((p.flap || 0) - .2), wl, wc, mix(S.wing.col, BK, .35), S.wing.edge, fly);
+    var wl = bl * (b.sp === 'parakeet' ? 1.28 : 1.08), wc = bh * .98, Sh = t(.14 * bl, -.32 * bh), ws = Math.sin(p.flap || 0);
+    if (fly > .02) {
+      if (hov) [-.95, -.2, .55].forEach(function (w, idx) { flightWing(cx, [Sh[0] - .02, Sh[1] - .03], w, wl * 1.05, wc, mix(S.wing.col, BK, .28), S.wing.edge, (.15 + idx * .04) * fly, false); });
+      flightWing(cx, [Sh[0] - .02, Sh[1] - .03], Math.sin((p.flap || 0) - .28), wl, wc, mix(S.wing.col, BK, .32), S.wing.edge, fly * .95, glide > .3);
     }
-    var Tl = S.tail, td = PI + (Tl.cock + (p.cock || 0)) * (1 - fly) - tilt + fly * .08, tb = t(-.44 * bl, -.04 * bh), spr = (p.fan || 0) + fly * -.3;
-    var tpath = tailPath(tb, td, Tl.L * (1 - fly * .1), Tl.w0, Tl.w1, spr, Tl.notch, Tl.point);
+    var Tl = S.tail, td = PI + (Tl.cock + (p.cock || 0)) * (1 - fly * .75) - tilt + fly * .08, tb = t(-.44 * bl, -.04 * bh), spr = (p.fan || 0) + (glide ? .18 : fly * -.25);
     [-.09, .09, 0].forEach(function (o, i) {
       var tp = tailPath(tb, td + o * (1 + spr * 2), Tl.L * (i < 2 ? .94 : 1), Tl.w0 * .7, Tl.w1 * .7, 0, Tl.notch, Tl.point);
       cx.fillStyle = css(i < 2 && Tl.outer ? Tl.outer : i < 2 ? mix(Tl.col, BK, .2) : Tl.col); cx.fill(tp.P);
@@ -214,8 +269,9 @@
     head.ellipse(H[0], H[1], hr * 1.04, hr, -ha, 0, TAU);
     var neck = new Path2D(), n1 = t(.3 * bl, -.42 * bh), n2 = t(.48 * bl, -.05 * bh);
     neck.moveTo(n1[0], n1[1]); neck.quadraticCurveTo(H[0] - hr * .9, H[1] + hr * .1, H[0] - hr * .2, H[1] - hr * .5); neck.lineTo(H[0] + hr * .5, H[1] + hr * .7); neck.quadraticCurveTo(n2[0] + hr * .2, n2[1] - hr * .4, n2[0], n2[1]); neck.closePath();
-    if (S.crest && !fly) {
-      var cr = function (u, v) { var c = Math.cos(-ha), q = Math.sin(-ha); return [H[0] + (u * c - v * q) * hr, H[1] + (u * q + v * c) * hr]; }, c0 = cr(.2, -.95), c1 = cr(-.55, -1.25 - S.crest * .55), c2 = cr(-.95, -.35);
+    if (S.crest && fly < .6) {
+      var crLift = (p.sing || 0) * .18;
+      var cr = function (u, v) { var c = Math.cos(-ha), q = Math.sin(-ha); return [H[0] + (u * c - v * q) * hr, H[1] + (u * q + v * c) * hr]; }, c0 = cr(.2, -.95), c1 = cr(-.55, -1.25 - (S.crest + crLift) * .55), c2 = cr(-.95, -.35);
       head.moveTo(c0[0], c0[1]); head.quadraticCurveTo(c1[0] + hr * .2, c1[1], c1[0], c1[1]); head.quadraticCurveTo(c2[0] - hr * .1, c2[1] - hr * .5, c2[0], c2[1]); head.closePath();
     }
     var U = new Path2D(); U.addPath(P); U.addPath(head); U.addPath(neck);
@@ -227,20 +283,26 @@
     });
     texture(cx, S, t, bl, bh, H, hr, now, f);
     var gc = t(-.05 * bl, -.3 * bh), gr2 = cx.createRadialGradient(gc[0] + lx * .25, gc[1] + ly * .25, .02, gc[0], gc[1] + .1, bl * .85);
-    gr2.addColorStop(0, css(WH, .26)); gr2.addColorStop(.45, css(WH, 0)); gr2.addColorStop(1, css(BK, .34));
+    gr2.addColorStop(0, css(WH, .28)); gr2.addColorStop(.45, css(WH, 0)); gr2.addColorStop(1, css(BK, .36));
     cx.fillStyle = gr2; cx.fillRect(-2, -2, 4, 3);
+    // Warm subtle ground bounce on underside so birds integrate with the sunlit lawn
+    var gb = t(0, .5 * bh);
+    soft(cx, gb[0], gb[1], bl * .5, bh * .32, -tilt, [196, 206, 138], .14, .2);
     var rg = cx.createLinearGradient(gc[0] + lx * .5, gc[1] + ly * .5, gc[0], gc[1]);
-    rg.addColorStop(0, css(WH, .32)); rg.addColorStop(1, css(WH, 0));
+    rg.addColorStop(0, css(WH, .34)); rg.addColorStop(1, css(WH, 0));
     cx.save(); cx.translate(-lx * .02, -ly * .02); cx.strokeStyle = rg; cx.lineWidth = .04; cx.stroke(U); cx.restore();
     // Soft belly down where the light falls off.
     cx.strokeStyle = css(mix(S.base, WH, .45), .3); cx.lineWidth = .012; cx.beginPath();
     for (var i = 0; i < 9; i++) { var bp = t((-.32 + i * .07) * bl, (.4 + Math.sin(i * 2.1) * .05) * bh); cx.moveTo(bp[0], bp[1]); cx.lineTo(bp[0] - .02, bp[1] + .035); }
     cx.stroke();
     cx.restore();
-    cx.strokeStyle = css(mix(S.base, BK, .55), .35); cx.lineWidth = .012; cx.stroke(P);
+    cx.strokeStyle = css(mix(S.base, BK, .55), style === 'ink' ? .75 : .32); cx.lineWidth = style === 'ink' ? .02 : .011; cx.stroke(P);
 
-    if (!fly || fly < .5) wing(cx, S, t, bl, bh, b.sp, lx);
-    if (fly) flightWing(cx, Sh, ws, wl, wc, S.wing.col, S.wing.edge, fly);
+    if (fly < .55) { cx.save(); cx.globalAlpha = 1 - Math.max(0, (fly - .15) / .4); wing(cx, S, t, bl, bh, b.sp, lx); cx.restore(); }
+    if (fly > .02) {
+      if (hov) flightWing(cx, Sh, Math.sin((p.flap || 0) + .6), wl * 1.04, wc, S.wing.col, S.wing.edge, .28 * fly, false);
+      flightWing(cx, Sh, ws, wl, wc, S.wing.col, S.wing.edge, fly, glide > .3);
+    }
 
     // Bill, eye and the bare skin round a myna's eye, in the head's own turn.
     cx.save(); cx.translate(H[0], H[1]); cx.rotate(ba);
@@ -253,8 +315,8 @@
     cx.fillStyle = css(S.eye); cx.beginPath(); cx.arc(ex, ey, er, 0, TAU); cx.fill();
     if (S.ring) { cx.fillStyle = css([18, 16, 16]); cx.beginPath(); cx.arc(ex, ey, er * .5, 0, TAU); cx.fill(); }
     else { cx.fillStyle = css([10, 8, 8], .9); cx.beginPath(); cx.arc(ex, ey, er * .62, 0, TAU); cx.fill(); }
-    cx.fillStyle = css(WH, .9); cx.beginPath(); cx.arc(ex + er * .35 * lx / .6 * f * f, ey - er * .35, er * .32, 0, TAU); cx.fill();
-    if (p.blink) { cx.fillStyle = css(S.base); cx.beginPath(); cx.arc(ex, ey, er * 1.1, 0, TAU); cx.fill(); }
+    cx.fillStyle = css(WH, .92); cx.beginPath(); cx.arc(ex + er * .35 * lx / .6 * f * f, ey - er * .35, er * .34, 0, TAU); cx.fill();
+    if (p.blink) { cx.fillStyle = css(S.base); cx.beginPath(); cx.arc(ex, ey, er * 1.15, 0, TAU); cx.fill(); }
     cx.restore();
     cx.restore();
   }
@@ -313,15 +375,11 @@
     cx.strokeStyle = css(mix(w.col, BK, .5), .5); cx.lineWidth = .012; cx.stroke(P);
   }
 
-  // A still portrait for the visitor list.
+  // A still portrait for the visitor list (used when WebP portrait atlas is unavailable).
   function portrait(c, id, sex) {
-    var x = c.getContext('2d'), d = c.width, A = g.SceneArt;
+    var x = c.getContext('2d'), d = c.width;
     x.clearRect(0, 0, d, c.height);
-    if (A && A.has(id)) {
-      var D = A[id], k = Math.min(c.height * .9 / D.h, d * .9 / D.w);
-      return A.draw(x, id, { x: d / 2 - (D.x0 + D.w / 2) * k, y: c.height / 2 - (D.y0 + D.h / 2) * k, h: D.h * k, style: A.style, dpr: 1 });
-    }
-    draw(x, { sp: id, sex: sex, x: d * .5, y: c.height * .86, f: 1, s: d * (id === 'parakeet' ? .42 : id === 'sunbird' ? .9 : id === 'sparrow' ? .7 : .58), pose: { noShadow: 1, cock: id === 'robin' ? -.2 : 0 } }, 0);
+    draw(x, { sp: id, sex: sex, x: d * .5, y: c.height * .84, f: 1, fx: 1, s: d * (id === 'parakeet' ? .42 : id === 'sunbird' ? .88 : id === 'sparrow' ? .68 : .56), pose: { noShadow: 1, cock: id === 'robin' ? -.2 : 0 } }, 0);
   }
 
   g.SceneBirds = { draw: draw, spec: spec, portrait: portrait, ids: Object.keys(SP) };

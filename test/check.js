@@ -345,6 +345,19 @@ assert.ok(maxS > 1.05 && minS < 0.95 && isFinite(anem.twist), 'anemone pulse amp
 anem.step(1 / 60, 1.0, true);
 assert.strictEqual(anem.scaleX, 1, 'anemone reducedMotion must rest at 1');
 
+// 10. UI & Wallpaper Packaging regressions
+const siteCss = fs.readFileSync(path.join(ROOT, 'assets', 'site.css'), 'utf8');
+assert.ok(!siteCss.includes('#garden div'), 'site.css must not apply inset:0 full-viewport rules to #garden div (#sky-pill regression)');
+const pkgSh = fs.readFileSync(path.join(ROOT, 'scripts', 'package.sh'), 'utf8');
+assert.ok(pkgSh.includes('"3d"'), 'package.sh must exclude staged assets/3d from live wallpaper zips');
+for (const zf of ['scenes-wallpaper-engine.zip', 'scenes-lively.zip']) {
+  const zp = path.join(ROOT, 'download', zf);
+  if (fs.existsSync(zp)) {
+    const zkb = fs.statSync(zp).size / 1024;
+    assert.ok(zkb < 500, `download/${zf} bloated (${zkb.toFixed(1)} KB; expected <500 KB)`);
+  }
+}
+
 console.log('motion-rig biological kinematics checks pass (all 8 solvers OK)');
 
 const css = fs.readFileSync(__dirname + '/../assets/site.css', 'utf8');

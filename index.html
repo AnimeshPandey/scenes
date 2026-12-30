@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scenes: the pond garden</title>
 <meta name="description" content="A living garden on your clock. Indian garden birds visit through the day, a cat dozes on its stone and koi swim below. Free, for a second screen or your desktop wallpaper.">
-<meta name="theme-color" content="#3f6f6a">
+<meta name="theme-color" content="#0c2c32">
 <link rel="canonical" href="https://scenes.anmshpndy.com/">
 <meta property="og:title" content="Scenes: the pond garden">
 <meta property="og:description" content="A living garden on your clock, free on the web and as a wallpaper.">
@@ -22,12 +22,13 @@
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
+<a class="skip" href="#feed">Skip to garden controls</a>
 <main id="garden" class="pond">
   <h1 class="sr-only">Scenes: the pond garden</h1>
-  <canvas id="koi" aria-label="The koi pond. Tap the water, or press Enter or F, to feed the koi."></canvas>
+  <canvas id="koi" aria-label="The koi pond. Tap the water, or press Enter or F, to feed the koi. Tap the sleeping cat to pet it."></canvas>
   <canvas id="bank" aria-hidden="true"></canvas>
-  <canvas id="life" aria-hidden="true"></canvas>
   <div id="grade" aria-hidden="true"></div>
+  <canvas id="life" aria-hidden="true"></canvas>
   <div id="light" aria-hidden="true"></div>
   <canvas id="glow" aria-hidden="true"></canvas>
 
@@ -39,6 +40,41 @@
   </div>
 
   <p id="caption" role="status" aria-live="polite"></p>
+  <a id="credit" href="https://scenes.anmshpndy.com/">scenes.anmshpndy.com</a>
+
+  <p id="hint" class="hint">Glide, tap to feed, double-tap to feed, scroll to stir</p>
+
+  <div class="looks-bar" role="group" aria-label="Drawing look">
+    <button type="button" class="look-chip" data-look="plate" aria-pressed="true">Natural</button>
+    <button type="button" class="look-chip" data-look="tone" aria-pressed="false">Tone</button>
+    <button type="button" class="look-chip" data-look="ink" aria-pressed="false">Ink</button>
+  </div>
+
+  <div class="top-actions">
+    <button id="full" type="button" class="icon-btn" aria-label="Full screen">Full</button>
+    <button id="sound" type="button" class="icon-btn" aria-pressed="false" aria-label="Pond sound">Sound</button>
+  </div>
+
+  <div class="timer" id="timer" role="group" aria-label="Focus timer">
+    <button id="timer-toggle" type="button" aria-label="25:00 focus, start focus timer"><span id="timer-time">25:00</span><span id="timer-mode">focus</span></button>
+    <button id="timer-reset" type="button" aria-label="Reset timer">Reset</button>
+  </div>
+
+  <div class="settings">
+    <div id="settings-panel" class="settings-panel" hidden role="group" aria-label="Pond settings">
+      <label>Koi <input id="set-fish" name="fish" type="range" min="4" max="18" value="12"><output id="out-fish">12</output></label>
+      <label>Size <input id="set-size" name="size" type="range" min="70" max="140" value="100"><output id="out-size">1.0</output></label>
+      <label>Light <input id="set-light" name="light" type="range" min="0" max="100" value="72"><output id="out-light">0.7</output></label>
+      <label>Waves <input id="set-waves" name="waves" type="range" min="0" max="100" value="64"><output id="out-waves">0.6</output></label>
+      <label>Rain <input id="set-rain" name="rain" type="range" min="0" max="100" value="0"><output id="out-rain">0.0</output></label>
+      <div class="set-toggles">
+        <button id="set-lilies" type="button" aria-pressed="true">Lilies</button>
+        <button id="set-petals" type="button" aria-pressed="true">Petals</button>
+      </div>
+      <button id="set-reset" type="button">Reset pond</button>
+    </div>
+    <button id="settings-open" type="button" class="icon-btn" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+  </div>
 </main>
 
 <nav class="bar" aria-label="Garden controls">
@@ -70,8 +106,6 @@
   </button>
 </nav>
 
-<a id="credit" href="https://scenes.anmshpndy.com/">scenes.anmshpndy.com</a>
-
 <dialog id="log" aria-labelledby="log-title">
   <header class="sheet-head">
     <div class="sheet-title-wrap">
@@ -98,6 +132,14 @@
         <div class="progress-track"><div id="seen-fill" class="progress-fill"></div></div>
       </div>
       <ul id="visitors"></ul>
+
+      <div class="stamps-wrap">
+        <div class="stamps-head">
+          <h3>Garden stamps</h3>
+          <span id="stamps-count" class="stamps-count"></span>
+        </div>
+        <ul id="stamps" class="stamps"></ul>
+      </div>
     </section>
 
     <section id="panel-look" class="sheet-panel" role="tabpanel" aria-labelledby="tab-look" hidden>
@@ -107,7 +149,7 @@
           <label class="look-card">
             <input type="radio" name="look" value="plate">
             <span class="look-swatch sw-plate" aria-hidden="true"></span>
-            <span class="look-meta"><strong>Plate</strong><small>Warm natural-history gouache</small></span>
+            <span class="look-meta"><strong>Natural</strong><small>Warm natural-history gouache</small></span>
           </label>
           <label class="look-card">
             <input type="radio" name="look" value="tone">
@@ -120,6 +162,18 @@
             <span class="look-meta"><strong>Ink</strong><small>Crisp woodblock linework</small></span>
           </label>
         </div>
+      </fieldset>
+
+      <fieldset class="clock-preview">
+        <legend>Light &amp; sky preview</legend>
+        <div class="sky-preview-group" role="group" aria-label="Preview garden time of day">
+          <button type="button" class="sky-btn" data-sky-min="" aria-pressed="true">Live</button>
+          <button type="button" class="sky-btn" data-sky-min="365" aria-pressed="false">Dawn</button>
+          <button type="button" class="sky-btn" data-sky-min="720" aria-pressed="false">Day</button>
+          <button type="button" class="sky-btn" data-sky-min="1095" aria-pressed="false">Dusk</button>
+          <button type="button" class="sky-btn" data-sky-min="1320" aria-pressed="false">Night</button>
+        </div>
+        <p class="clock-hint">Preview any hour — fireflies and the terracotta diya appear after dusk.</p>
       </fieldset>
 
       <div class="keys-box">
@@ -149,10 +203,11 @@
           <p class="copy-row">
             <code>https://scenes.anmshpndy.com/?wallpaper</code>
             <button id="copy-plash" type="button" class="mini-btn">Copy URL</button>
+            <span id="copy-status" class="sr-only" aria-live="polite"></span>
           </p>
         </li>
       </ul>
-      <p class="keep-note">Or keep this page open on a second screen. It runs at 30 frames a second and pauses automatically when hidden.</p>
+      <p class="keep-note">Or keep this page open on a second screen. It runs at up to 60 frames a second and pauses automatically when hidden.</p>
 
       <h3>About</h3>
       <p class="about-copy">A garden that keeps your time: busy at dawn, quiet at noon, a second rush before dusk, fireflies and a lit diya at night. Free. The code is <a href="https://github.com/AnimeshPandey/scenes">MIT on GitHub</a>; the birds, the cat and the hibiscus are traced from public-domain natural-history plates and free-licence photos, <a href="https://github.com/AnimeshPandey/scenes#credits">credited in the README</a>; the tracing and animation are reserved. Made by <a href="https://anmshpndy.com/">Animesh Pandey</a>.</p>
@@ -170,6 +225,7 @@
 <script src="assets/art/sunbird.js"></script>
 <script src="assets/art/cat.js"></script>
 <script src="assets/art/hibiscus.js"></script>
+<script src="assets/sprites.js"></script>
 <script src="assets/birds.js"></script>
 <script src="assets/cat.js"></script>
 <script src="assets/pond.js"></script>
