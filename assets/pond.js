@@ -1146,8 +1146,9 @@
     if (wv) { uc.width = cv.width; uc.height = cv.height; ux.setTransform(dpr, 0, 0, dpr, 0, 0); wv.size(W, H, dpr); }
     sh.width = Math.ceil(W * SQ); sh.height = Math.ceil(H * SQ);
     if (fresh) {
-      var n = +cv.dataset.fish || Math.max(5, Math.min(10, Math.round(W * H / 60000)));
-      if (!fish.length) for (var i = 0; i < n; i++) fish.push(make(i, n));
+      var n = api.wantFish || +cv.dataset.fish || Math.max(5, Math.min(10, Math.round(W * H / 60000)));
+      fish = [];
+      for (var i = 0; i < n; i++) fish.push(make(i, n));
       if (feed && !pads.length) makePads();
       for (i = 0; i < 120; i++) step(1 / 30, 0);
       rings = []; boats = []; fly = null;
@@ -1298,6 +1299,8 @@
   api.ripple = function (x, y, r, k) { ring(x, y, r || 28, 1400, performance.now(), k || .7); };
   api.setFish = function (n) {
     n = Math.max(3, Math.min(18, n | 0));
+    api.wantFish = n;
+    if (!W) return;
     while (fish.length < n) fish.push(make(fish.length, n));
     if (fish.length > n) fish.length = n;
   };

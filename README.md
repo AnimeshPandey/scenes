@@ -114,7 +114,7 @@ Open **http://localhost:8765/**. Useful URL query switches:
 
 ## Desktop Wallpapers
 
-Run `sh scripts/package.sh` to generate lightweight (~405 KB) self-contained wallpaper archives in `download/`:
+Run `sh scripts/package.sh` to generate lightweight (~406 KB) self-contained wallpaper archives in `download/`:
 
 - **Wallpaper Engine (Windows)**: `download/scenes-wallpaper-engine.zip` (includes `project.json` with FPS, pause, and bird-name property listeners).
 - **Lively Wallpaper (Windows)**: `download/scenes-lively.zip` (includes `LivelyInfo.json` & `LivelyProperties.json`).
