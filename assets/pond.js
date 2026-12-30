@@ -29,7 +29,7 @@
   function mix(a, b, k) { return [a[0] + (b[0] - a[0]) * k | 0, a[1] + (b[1] - a[1]) * k | 0, a[2] + (b[2] - a[2]) * k | 0]; }
   function far(a, b, d) { return Math.abs(lum(a) - lum(b)) >= d; }
 
-  api.P = { g: [34, 104, 110], i: [8, 32, 38], b: [255, 250, 244], e: [18, 26, 28], a: [228, 92, 28], p: [58, 108, 72], f: [250, 246, 238], y: [236, 196, 86], fly: [126, 214, 206], st: [108, 118, 108], food: [196, 140, 70] };
+  api.P = { g: [34, 104, 110], i: [8, 32, 38], b: [255, 250, 244], e: [18, 26, 28], a: [228, 92, 28], p: [58, 108, 72], f: [250, 246, 238], y: [236, 196, 86], fly: [126, 214, 206], st: [146, 140, 124], food: [196, 140, 70] };
   function colours() {
     var P = api.P;
     C.g = P.g; C.i = P.i; C.b = P.b; C.e = P.e; C.a = P.a; C.p = P.p; C.f = P.f; C.y = P.y; C.fly = P.fly; C.st = P.st; C.food = P.food;
@@ -546,7 +546,9 @@
     cx.bezierCurveTo(fl * 1.06, -fw * .42, fl * 1.06, fw * .42, fl * .82, fw * .52);
     cx.bezierCurveTo(fl * .55, fw * .62, fl * .3, fw * .2, 0, fw * .14);
     cx.closePath();
-    cx.globalAlpha = 1; cx.fillStyle = f.cf; cx.fill();
+    var fg = cx.createLinearGradient(0, 0, fl, 0);
+    fg.addColorStop(0, f.cf.replace(/[\d.]+\)$/, '.95)')); fg.addColorStop(1, f.cf.replace(/[\d.]+\)$/, '.42)'));
+    cx.globalAlpha = 1; cx.fillStyle = fg; cx.fill();
     ray(f); cx.beginPath();
     for (var r = -2; r <= 2; r++) { cx.moveTo(fl * .04, 0); cx.quadraticCurveTo(fl * .5, r * fw * .12, fl * .97, r * fw * .2); }
     cx.stroke(); cx.restore(); cx.globalAlpha = 1;
@@ -555,7 +557,8 @@
   // Light water needs a fin edge; dark water reads the fill alone.
   function ray(f) {
     if (C.shade) { cx.globalAlpha = .22; cx.strokeStyle = f.ce; cx.lineWidth = .7; cx.stroke(); }
-    cx.lineWidth = .6; cx.strokeStyle = C.shade ? f.ce : f.cb; cx.globalAlpha = C.shade ? .1 : .5;
+    // On dark water the rays show as the water seen through the fin.
+    cx.lineWidth = .7; cx.strokeStyle = C.shade ? f.ce : css(C.g); cx.globalAlpha = C.shade ? .1 : .34;
   }
 
   // A long butterfly tail with two lobes, bent by the spring and the swimming wave.
@@ -572,7 +575,7 @@
     cx.bezierCurveTo(tl * .62, tl * .46, tl * .3, w0 * 1.8, -w0 * .6, w0 * .9);
     cx.closePath();
     var gr = cx.createLinearGradient(0, 0, tl, 0);
-    gr.addColorStop(0, f.cb); gr.addColorStop(.45, f.cf.replace(/[\d.]+\)$/, '.92)')); gr.addColorStop(1, f.cf.replace(/[\d.]+\)$/, '.72)'));
+    gr.addColorStop(0, f.cb); gr.addColorStop(.45, f.cf.replace(/[\d.]+\)$/, '.92)')); gr.addColorStop(1, f.cf.replace(/[\d.]+\)$/, '.5)'));
     cx.globalAlpha = 1; cx.fillStyle = gr; cx.fill();
     ray(f); cx.beginPath();
     for (var k = -3; k <= 3; k++) { var y = k / 3, x = 1.02 - .4 * (1 - Math.abs(y)); cx.moveTo(0, k * w0 * .2); cx.quadraticCurveTo(tl * x * .5, y * tl * .2, tl * x, y * tl * .5); }
@@ -781,8 +784,8 @@
   }
   // River stones lit from the upper left: wet at the waterline, moss on top, light thrown back by the water.
   function rocksArt() {
-    var lit = lum(C.g) >= lum(C.i), Lt = lit ? C.g : C.i, Dk = lit ? C.i : C.g, st = C.st || mix(C.g, C.i, lit ? .34 : .4), hl = mix(st, Lt, .38), dk = mix(st, Dk, .42);
-    var mo = C.p ? mix(mix(C.p, st, .45), Dk, .2) : st, rs = rocks.slice().sort(function (a, b) { return a.y - b.y; });
+    var lit = lum(C.g) >= lum(C.i), Lt = lit ? C.g : C.i, Dk = lit ? C.i : C.g, st = C.st || mix(C.g, C.i, lit ? .34 : .4), hl = mix(st, [255, 248, 230], .38), dk = mix(st, Dk, .42);
+    var mo = C.p ? mix(C.p, [126, 160, 72], .5) : st, rs = rocks.slice().sort(function (a, b) { return a.y - b.y; });
     rs.forEach(function (k) {
       var P = rockPath(k, k.x - rk.x, k.y - rk.y);
       [[7, .12], [4.5, .2], [2, .32]].forEach(function (q) { cx.strokeStyle = css(Lt, q[1] * (lit ? 1 : .35)); cx.lineWidth = q[0]; cx.stroke(P); });
@@ -803,24 +806,27 @@
       for (i = 0; i < r * 1.2; i++) { var a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r * .9; cx.fillStyle = css(Math.random() < .5 ? dk : hl, .22); cx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * k.e, .8, .8); }
       if (C.p && r > 14) {
         // Moss as a cushion along the top edge: the stone less a copy of itself shifted down.
-        var cap = new Path2D(P); cap.addPath(rockPath(k, x - r * .06, y + r * .26 * k.e));
-        cx.clip(cap, 'evenodd');
-        g = cx.createLinearGradient(x, y - r * k.e, x, y - r * .4 * k.e);
-        g.addColorStop(0, css(mix(mo, Lt, .22), .85)); g.addColorStop(1, css(mo, .7)); cx.fillStyle = g; cx.fill(P);
-        for (i = 0; i < r * 3; i++) { var ma = Math.random() * TAU, md = r * (.6 + Math.random() * .45); cx.fillStyle = css(Math.random() < .5 ? mix(mo, Lt, .35) : mix(mo, Dk, .35), .55); cx.beginPath(); cx.arc(x + Math.cos(ma) * md, y + Math.sin(ma) * md * k.e, .5 + Math.random() * .9, 0, TAU); cx.fill(); }
+        var cap = new Path2D(P); cap.addPath(rockPath(k, x - r * .06, y + r * .4 * k.e));
+        cx.save(); cx.clip(cap, 'evenodd');
+        g = cx.createLinearGradient(x, y - r * k.e, x, y - r * .2 * k.e);
+        g.addColorStop(0, css(mix(mo, Lt, .22), .95)); g.addColorStop(1, css(mo, .85)); cx.fillStyle = g; cx.fill(P);
+        cx.restore();
+        // A ragged lip and flecks, so the moss does not read as a painted rim.
+        var lip = rockPts(k, x - r * .06, y + r * .4 * k.e);
+        lip.forEach(function (q) { if (q[1] < y) for (var j = 0; j < 4; j++) { cx.fillStyle = css(mix(mo, Dk, Math.random() * .3), .75); cx.beginPath(); cx.arc(q[0] + (Math.random() - .5) * r * .12, q[1] + (Math.random() - .6) * r * .1, .6 + Math.random() * 1.6, 0, TAU); cx.fill(); } });
+        for (i = 0; i < r * 3; i++) { cx.fillStyle = css(Math.random() < .5 ? mix(mo, [255, 248, 200], .4) : mix(mo, Dk, .4), .6); cx.fillRect(x + (Math.random() * 2 - 1) * r * .85, y - r * k.e * (.4 + Math.random() * .55), 1.4, 1.2); }
       }
       cx.restore();
       cx.save(); cx.clip(P); blob(x - r * .38, y - r * .44 * k.e, r * .22, Lt, lit ? .4 : .16); cx.restore();
-      var x = k.x - rk.x, y = k.y - rk.y, g = cx.createRadialGradient(x - k.r * .4, y - k.r * .45, k.r * .08, x, y, k.r * 1.15);
-      g.addColorStop(0, css(mix(st, [226, 232, 214], .4))); g.addColorStop(.55, css(mix(st, C.g, .22))); g.addColorStop(1, css(mix(st, [8, 24, 30], .6)));
-      cx.fillStyle = g; cx.fill(P);
-      cx.save(); cx.clip(P);
-      // A cel-shaded underside, moss along the crown.
-      var cut = new Path2D(); cut.rect(x - k.r * 3, y - k.r * 3, k.r * 6, k.r * 6); cut.addPath(rockPath(k, x - k.r * .16, y - k.r * .2));
-      cx.fillStyle = css([8, 26, 34], .3); cx.fill(cut, 'evenodd');
-      for (var m = 0; m < 7; m++) blob(x - k.r * .6 + m * k.r * .2, y - k.r * k.e * (.62 + .2 * Math.sin(m * 2.3 + k.n[0])), k.r * (.34 + .1 * Math.sin(m + k.n[1])), mo, .45);
-      if (C.p) { g = cx.createLinearGradient(x, y - k.r * k.e * .1, x, y + k.r * k.e); g.addColorStop(0, css(C.g, 0)); g.addColorStop(1, css(C.g, .72)); cx.fillStyle = g; cx.fillRect(x - k.r * 1.4, y - k.r * 1.4, k.r * 2.8, k.r * 2.8); }
-      cx.restore();
+      // The foot of the stone is under water, with a bright line where the surface meets it.
+      if (C.p) {
+        cx.save(); cx.clip(P);
+        var wy = y + r * k.e * .34, wet = new Path2D();
+        wet.moveTo(x - r * 1.3, wy); wet.quadraticCurveTo(x, wy + r * k.e * .24, x + r * 1.3, wy);
+        cx.strokeStyle = css([214, 240, 232], .38); cx.lineWidth = 1.6; cx.stroke(wet);
+        wet.lineTo(x + r * 1.3, y + r * 1.4); wet.lineTo(x - r * 1.3, y + r * 1.4); wet.closePath();
+        cx.fillStyle = css(C.g, .55); cx.fill(wet); cx.restore();
+      }
       cx.strokeStyle = css([10, 30, 32], C.p ? .3 : .7); cx.lineWidth = 1; cx.stroke(P);
     });
   }
