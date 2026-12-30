@@ -688,7 +688,7 @@
     if (k === 'bowl') list = L.bowl.perch.map(function (p) { return { k: 'bowl', x: p[0], y: p[1], f: p[2] }; });
     if (k === 'shrub') list = [{ k: 'shrub', x: L.shrubTop[0], y: L.shrubTop[1], f: 1 }];
     if (k === 'rock') list = [
-      { k: 'rock', x: L.cat.x - L.cat.s * .9, y: L.cat.y - L.cat.s * .08, f: 1 },
+      { k: 'rock', x: L.cat.x - L.cat.s * 1.2, y: L.cat.y - L.cat.s * .08, f: 1 },
       { k: 'rock', x: L.shrub.x + L.shrub.w * .7, y: H - (W < 640 ? 156 : 78), f: -1 }
     ];
     if (k === 'flower') list = L.flowers.map(function (fl, i) { return { k: 'flower', x: fl.tip[0] + u * .38, y: fl.tip[1] + u * .02, f: -1, i: i }; });
@@ -752,7 +752,7 @@
     if (n === 'hop' || n === 'walk') {
       var g = groundSpot();
       if (!g || Math.hypot(g.x - o.x, g.y - o.y) > u * 1.55) { var dx = (rnd() - .5) * u * 1.15; g = { x: o.x + dx, y: o.y + (rnd() - .5) * bh * .08 }; }
-      if (taken(g.x, g.y, u * .45, o) || g.x < L.shrub.x + L.shrub.w * .55 || g.x > W - u * .35 || Math.hypot(g.x - L.bowl.x, g.y - L.bowl.y) < L.bowl.r * 1.25) {
+      if (taken(g.x, g.y, u * .45, o) || g.x < L.shrub.x + L.shrub.w * .55 || g.x > W - u * .35 || Math.hypot(g.x - L.bowl.x, g.y - L.bowl.y) < L.bowl.r * 1.25 || Math.hypot(g.x - cat.x, g.y - cat.y) < cat.s * 1.15 || g.y < shore(g.x) + 6) {
         o.act.n = 'look'; o.act.d = .65;
       } else {
         o.act.from = [o.x, o.y]; o.act.to = [g.x, g.y]; o.f = g.x > o.x ? 1 : -1;
