@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<a class="skip" href="#feed">Skip to garden controls</a>
+<a class="skip" href="#log-open">Skip to garden controls</a>
 <main id="garden" class="pond">
   <h1 class="sr-only">Scenes: the pond garden</h1>
   <canvas id="koi" aria-label="The koi pond. Tap the water, or press Enter or F, to feed the koi. Tap the sleeping cat to pet it."></canvas>
@@ -42,26 +42,17 @@
   <p id="caption" role="status" aria-live="polite"></p>
   <a id="credit" href="https://scenes.anmshpndy.com/">scenes.anmshpndy.com</a>
 
-  <p id="hint" class="hint">Glide, tap to feed, double-tap to feed, scroll to stir</p>
-
-  <div class="looks-bar" role="group" aria-label="Drawing look">
-    <button type="button" class="look-chip" data-look="plate" aria-pressed="true">Natural</button>
-    <button type="button" class="look-chip" data-look="tone" aria-pressed="false">Tone</button>
-    <button type="button" class="look-chip" data-look="ink" aria-pressed="false">Ink</button>
-  </div>
-
-  <div class="top-actions">
-    <button id="full" type="button" class="icon-btn" aria-label="Full screen">Full</button>
-    <button id="sound" type="button" class="icon-btn" aria-pressed="false" aria-label="Pond sound">Sound</button>
-  </div>
-
-  <div class="timer" id="timer" role="group" aria-label="Focus timer">
-    <button id="timer-toggle" type="button" aria-label="25:00 focus, start focus timer"><span id="timer-time">25:00</span><span id="timer-mode">focus</span></button>
-    <button id="timer-reset" type="button" aria-label="Reset timer">Reset</button>
-  </div>
-
   <div class="settings">
-    <div id="settings-panel" class="settings-panel" hidden role="group" aria-label="Pond settings">
+    <div id="settings-panel" class="settings-panel" hidden role="group" aria-label="Pond controls" tabindex="-1">
+      <div class="set-head">
+        <h2>Pond</h2>
+        <button id="settings-close" type="button" aria-label="Close pond controls">Close</button>
+      </div>
+      <div class="set-toggles">
+        <button id="feed" type="button">Feed</button>
+        <button id="sound" type="button" aria-pressed="false" aria-label="Pond sound">Sound</button>
+        <button id="full" type="button">Full screen</button>
+      </div>
       <label>Koi <input id="set-fish" name="fish" type="range" min="4" max="18" value="12"><output id="out-fish">12</output></label>
       <label>Size <input id="set-size" name="size" type="range" min="70" max="140" value="100"><output id="out-size">1.0</output></label>
       <label>Light <input id="set-light" name="light" type="range" min="0" max="100" value="72"><output id="out-light">0.7</output></label>
@@ -71,21 +62,17 @@
         <button id="set-lilies" type="button" aria-pressed="true">Lilies</button>
         <button id="set-petals" type="button" aria-pressed="true">Petals</button>
       </div>
+      <div class="timer" id="timer" role="group" aria-label="Focus timer">
+        <button id="timer-toggle" type="button" aria-label="25:00 focus, start focus timer"><span id="timer-time">25:00</span><span id="timer-mode">focus</span></button>
+        <button id="timer-reset" type="button" aria-label="Reset timer">Reset</button>
+      </div>
       <button id="set-reset" type="button">Reset pond</button>
     </div>
-    <button id="settings-open" type="button" class="icon-btn" aria-expanded="false" aria-controls="settings-panel">Settings</button>
   </div>
 </main>
 
 <nav class="bar" aria-label="Garden controls">
-  <button id="feed" type="button" class="dock-btn" title="Feed the koi (F)">
-    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="10" cy="10" r="2.2"/>
-      <circle cx="10" cy="10" r="6" opacity=".6"/>
-      <circle cx="10" cy="10" r="8.6" opacity=".28"/>
-    </svg>
-    <span>Feed</span>
-  </button>
+  <button id="timer-chip" type="button" class="dock-btn" hidden></button>
   <button id="log-open" type="button" class="dock-btn" title="Open Visitors Field Guide (V)">
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M3.5 4.5h5.2a2 2 0 0 1 1.3.5 2 2 0 0 1 1.3-.5h5.2v11h-5.2a2 2 0 0 0-1.3.5 2 2 0 0 0-1.3-.5H3.5z"/>
@@ -122,7 +109,7 @@
 
   <div class="sheet-tabs" role="tablist" aria-label="Field guide sections">
     <button id="tab-visitors" type="button" role="tab" aria-selected="true" aria-controls="panel-visitors" tabindex="0">Visitors</button>
-    <button id="tab-look" type="button" role="tab" aria-selected="false" aria-controls="panel-look" tabindex="-1">Look</button>
+    <button id="tab-look" type="button" role="tab" aria-selected="false" aria-controls="panel-look" tabindex="-1">Pond &amp; look</button>
     <button id="tab-keep" type="button" role="tab" aria-selected="false" aria-controls="panel-keep" tabindex="-1">Wallpaper &amp; About</button>
   </div>
 
@@ -143,6 +130,8 @@
     </section>
 
     <section id="panel-look" class="sheet-panel" role="tabpanel" aria-labelledby="tab-look" hidden>
+      <button id="settings-open" type="button" class="adjust">Adjust the pond<small>Koi, light, waves, rain, sound, focus timer</small></button>
+
       <fieldset class="looks">
         <legend>How the garden is drawn</legend>
         <div class="look-grid">
@@ -181,6 +170,7 @@
         <dl class="keys-grid">
           <div><dt><kbd>F</kbd> / <kbd>Enter</kbd></dt><dd>Feed koi</dd></div>
           <div><dt><kbd>V</kbd></dt><dd>Field guide</dd></div>
+          <div><dt><kbd>S</kbd></dt><dd>Pond controls</dd></div>
           <div><dt><kbd>P</kbd></dt><dd>Pause / play</dd></div>
           <div><dt><kbd>1</kbd>–<kbd>3</kbd></dt><dd>Switch look</dd></div>
         </dl>
