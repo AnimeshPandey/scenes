@@ -28,7 +28,7 @@
   function layout() {
     var b = pond.box(); W = b[0]; H = b[1]; DPR = b[2];
     var narrow = W < 640;
-    u = clamp(Math.min(W, H * 1.48) * (narrow ? .165 : .175), 48, 114);
+    u = clamp(Math.min(W, H * 1.48) * (narrow ? .165 : W < 900 ? .13 : .175), 48, 114);
     bh = clamp(H * (narrow ? .07 : .055), 36, 58);
     seed = 11;
 
@@ -37,8 +37,8 @@
     var shore = narrow ? 156 : 86;
     var diyaX = Math.max(L.shrub.x + L.shrub.w * .78, W * (narrow ? .28 : .18));
     L.diya = { x: diyaX, y: H - shore + (narrow ? 8 : 4) };
-    var bowlX = narrow ? W * .42 : W * .28;
-    L.bowl = { x: bowlX, r: u * (narrow ? .42 : .58) };
+    var bowlR = u * (narrow ? .42 : .58), bowlX = narrow ? W * .42 : Math.max(W * .28, diyaX + bowlR + u * .45);
+    L.bowl = { x: bowlX, r: bowlR };
     L.bowl.y = H - shore - (narrow ? 6 : 10);
     var catX = W - Math.max(u * (narrow ? 1.55 : 2.15), narrow ? 132 : 210);
     L.cat = { x: catX, y: H - shore - (narrow ? 4 : 8), s: u * (narrow ? .92 : 1.14) };
