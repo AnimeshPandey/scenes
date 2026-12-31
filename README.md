@@ -45,7 +45,7 @@ Every bird is rendered through an articulated multi-part watercolor engine (`ass
 - **After-dusk magic**: A hand-shaped terracotta **diya** lights automatically with a flickering golden flame and warm ambient pool; drifting **fireflies** pulse over the grass and hibiscus; silver **moonlight ripples** shimmer on the indigo water.
 
 ### 6. Garden Field Guide & Collectible Garden Stamps
-![Garden Field Guide dialog showing painted watercolor portraits of all 6 species, Hindi and Latin names, visit counts, and active hours](docs/screenshots/field-guide.png)
+![Garden Field Guide dialog listing the 6 species, those seen in color, Hindi and Latin names, visit counts, and active hours](docs/screenshots/field-guide.png)
 
 - **Visitors tab**: Displays painted watercolor portraits of all 6 species (with English, Hindi, and Latin names, visit counts, last-seen time, and active schedule), persisted locally in `localStorage` so your garden remembers who visited while you were away.
 - **6 Garden Stamps**: Earnable milestones — *First Visitor*, *Koi Keeper*, *Cat Friend*, *Dawn Chorus*, *Diya Light*, and *Full Flock* — tracked with a crisp progress bar and gentle non-intrusive toast captions.
@@ -58,7 +58,7 @@ Every bird is rendered through an articulated multi-part watercolor engine (`ass
 
 ### 8. Responsive Across Every Screen Size & Accessible by Default
 <p align="center">
-  <img src="docs/screenshots/mobile-portrait.png" alt="Scenes responsive mobile portrait layout at 375x812 with rose-ringed parakeet, red-vented bulbul, common myna, koi, damselfly, butterflies, and sleeping cat clear of the bottom dock" width="320">
+  <img src="docs/screenshots/mobile-portrait.png" alt="Scenes responsive mobile portrait layout at 375x812 with house sparrows, common myna, koi, damselfly, lily pads, and a ginger cat clear of the bottom dock" width="320">
 </p>
 
 - **Pond controls**: press `S`, or open Visitors, then Pond & look, then **Adjust the pond**. Sliders for koi count (default 12), size, light, waves and rain, Lilies and Petals toggles, pond sound, full screen, a 25/5 focus timer and Reset pond.
